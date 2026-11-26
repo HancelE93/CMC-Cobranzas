@@ -400,6 +400,42 @@ export const LoginView: React.FC = () => {
                 <span>Ingresar al Panel de Cobranzas →</span>
               )}
             </button>
+
+            {/* Credenciales de Acceso para Demostración en Vercel */}
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-2 mt-4 shadow-2xs">
+              <div className="flex items-center justify-between font-semibold text-[11px] text-slate-700 uppercase tracking-wider">
+                <span>Acceso Rápido Demo (Vercel)</span>
+                <span className="text-[10px] text-sky-600 font-mono font-bold bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                  1-Clic
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdentifier('admin');
+                    setPassword('Admin123*');
+                  }}
+                  className="p-2 bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left transition-all cursor-pointer shadow-2xs"
+                >
+                  <div className="font-bold text-slate-900 text-xs">Administrador</div>
+                  <div className="text-[11px] text-slate-500 font-mono mt-0.5">admin</div>
+                  <div className="text-[10px] text-slate-400 font-mono">Admin123*</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdentifier('espin');
+                    setPassword('Admin123*');
+                  }}
+                  className="p-2 bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left transition-all cursor-pointer shadow-2xs"
+                >
+                  <div className="font-bold text-slate-900 text-xs">Cobranzas</div>
+                  <div className="text-[11px] text-slate-500 font-mono mt-0.5">espin</div>
+                  <div className="text-[10px] text-slate-400 font-mono">Admin123*</div>
+                </button>
+              </div>
+            </div>
           </form>
 
           {/* Pie de Formulario */}

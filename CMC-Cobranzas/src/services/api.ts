@@ -308,4 +308,59 @@ export const api = {
       body: JSON.stringify(data),
     });
   },
+
+  // Facturas
+  async getInvoices(params: { clienteId?: string; deudaId?: string; skip?: number; take?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.clienteId) query.append('clienteId', params.clienteId);
+    if (params.deudaId) query.append('deudaId', params.deudaId);
+    if (params.skip !== undefined) query.append('skip', String(params.skip));
+    if (params.take !== undefined) query.append('take', String(params.take));
+
+    const qs = query.toString();
+    return request<{ items: any[]; total: number }>(`/invoices${qs ? `?${qs}` : ''}`);
+  },
+
+  async createInvoice(data: {
+    clienteId: string;
+    deudaId?: string;
+    numeroFactura: string;
+    fechaFactura: string;
+    monto: number;
+    estadoDocumental?: string;
+    observaciones?: string;
+  }) {
+    return request<any>('/invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Auditoría
+  async getAuditLogs(params: { modulo?: string; accion?: string; usuarioId?: string; skip?: number; take?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.modulo) query.append('modulo', params.modulo);
+    if (params.accion) query.append('accion', params.accion);
+    if (params.usuarioId) query.append('usuarioId', params.usuarioId);
+    if (params.skip !== undefined) query.append('skip', String(params.skip));
+    if (params.take !== undefined) query.append('take', String(params.take));
+
+    const qs = query.toString();
+    return request<{ items: any[]; total: number }>(`/audit${qs ? `?${qs}` : ''}`);
+  },
+
+  async createAuditLog(data: {
+    modulo: string;
+    accion: string;
+    entidadTipo: string;
+    entidadId: string;
+    resultado?: string;
+    detalles?: any;
+    ipAddress?: string;
+  }) {
+    return request<any>('/audit', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
 };

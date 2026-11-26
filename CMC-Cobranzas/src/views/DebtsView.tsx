@@ -38,8 +38,30 @@ import {
 import { CustomSelect } from '../components/common/CustomSelect';
 import { Pagination } from '../components/common/Pagination';
 import { DatePicker } from '../components/common/DatePicker';
+import { extractVoucherData } from '../utils/ocrService';
 
 export type DebtStatusTab = 'todas' | 'al_dia' | 'vencidos' | 'en_comprobacion' | 'conciliados';
+
+const ECUADORIAN_BANKS = [
+  'Banco Pichincha',
+  'Banco del Pacífico',
+  'Banco Guayaquil',
+  'Produbanco',
+  'Banco Bolivariano',
+  'Banco Internacional',
+  'Banco General Rumiñahui',
+  'Banco Solidario',
+  'Banco de Loja',
+  'Banco del Austro',
+  'Cooperativa JEP',
+  'Cooperativa Policía Nacional',
+  'Cooperativa Alianza del Valle',
+  'Cooperativa 29 de Octubre',
+  'Mutualista Pichincha',
+  'Deuna',
+  'PayPhone',
+  'PayPal',
+];
 
 interface DebtsViewProps {
   onRegisterPaymentForDebt?: (debtId: string, clientId: string) => void;
@@ -452,10 +474,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
       if (isPaid) {
         conciliados++;
-      } else if (isEnComp) {
-        enComprobacion++;
       } else if (delay.isOverdue) {
         vencidos++;
+      } else if (isEnComp) {
+        enComprobacion++;
       } else {
         alDia++;
       }
@@ -502,11 +524,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
       let matchesTab = true;
       if (debtStatusTab === 'al_dia') {
-        matchesTab = !isPaid && debt.estado !== 'anulada' && !isEnComp && !delay.isOverdue;
+        matchesTab = !isPaid && debt.estado !== 'anulada' && !delay.isOverdue && !isEnComp;
       } else if (debtStatusTab === 'vencidos') {
         matchesTab = !isPaid && debt.estado !== 'anulada' && delay.isOverdue;
       } else if (debtStatusTab === 'en_comprobacion') {
-        matchesTab = isEnComp && debt.estado !== 'anulada';
+        matchesTab = !isPaid && debt.estado !== 'anulada' && !delay.isOverdue && isEnComp;
       } else if (debtStatusTab === 'conciliados') {
         matchesTab = isPaid && debt.estado !== 'anulada';
       }
@@ -696,7 +718,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     setIsPayModalOpen(true);
   };
 
-  const handleVoucherFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVoucherFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -712,7 +734,32 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     } else {
       setPayFilePreviewUrl(null);
     }
-    e.target.value = '';
+
+    setIsPayOcrScanning(true);
+    try {
+      const extracted = await extractVoucherData(file);
+      setPayOcrExtracted(extracted);
+      if (extracted.banco) {
+        setPayBank(extracted.banco);
+      }
+      if (extracted.monto && extracted.monto > 0) {
+        setPayAmount(extracted.monto.toFixed(2));
+      }
+      if (extracted.fecha) {
+        setPayDate(extracted.fecha);
+      }
+      if (extracted.numeroTransaccion || extracted.numeroFactura) {
+        setPayTxNumber(extracted.numeroTransaccion || extracted.numeroFactura || '');
+      }
+      if (extracted.ordenante) {
+        setPayNotes(`Ordenante: ${extracted.ordenante}`);
+      }
+    } catch {
+      // Continuar con captura manual
+    } finally {
+      setIsPayOcrScanning(false);
+      e.target.value = '';
+    }
   };
 
   const handleQuickClientSubmit = async (e: React.FormEvent) => {
@@ -767,7 +814,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     }
   };
 
-  const handleSaleVoucherUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSaleVoucherUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -783,7 +830,29 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     } else {
       setSaleVoucherPreviewUrl(null);
     }
-    e.target.value = '';
+
+    try {
+      const extracted = await extractVoucherData(file);
+      if (extracted.banco) {
+        setSalePaymentMethod('transferencia');
+        setSaleBankOrEntity(extracted.banco);
+      }
+      if (extracted.monto && extracted.monto > 0) {
+        setSaleRegisterInitialPayment(true);
+        setSaleInitialPayAmount(extracted.monto.toFixed(2));
+      }
+      if (extracted.fecha) {
+        setSaleFechaAdquisicion(extracted.fecha);
+        setSaleFechaCompromisoPago(extracted.fecha);
+      }
+      if (extracted.numeroTransaccion || extracted.numeroFactura) {
+        setSaleInitialTxNumber(extracted.numeroTransaccion || extracted.numeroFactura || '');
+      }
+    } catch {
+      // Fallback a captura manual
+    } finally {
+      e.target.value = '';
+    }
   };
 
 
@@ -2476,12 +2545,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             { value: 'Tarjeta Débito (Datafast)', label: 'Tarjeta Débito (Datafast)' },
                           ]
                         : [
-                            { value: 'Banco Pichincha', label: 'Banco Pichincha' },
-                            { value: 'Banco Guayaquil', label: 'Banco Guayaquil' },
-                            { value: 'Produbanco', label: 'Produbanco' },
-                            { value: 'Banco del Pacífico', label: 'Banco del Pacífico' },
-                            { value: 'Banco Internacional', label: 'Banco Internacional' },
-                            { value: 'Cooperativa JEP', label: 'Cooperativa JEP' },
+                            ...ECUADORIAN_BANKS.map((b) => ({ value: b, label: b })),
+                            ...(saleBankOrEntity && !ECUADORIAN_BANKS.includes(saleBankOrEntity)
+                              ? [{ value: saleBankOrEntity, label: saleBankOrEntity }]
+                              : []),
                           ]
                     }
                     value={saleBankOrEntity}
@@ -2761,19 +2828,41 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
 
             {/* Modal Body: Horizontal 2-Column Layout */}
             <form onSubmit={handleRegisterPaymentSubmit} className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
-              {paySuccessMsg && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{paySuccessMsg}</span>
-                </div>
-              )}
+              {(() => {
+                const currentPayDebt = debtToPay || debts.find((d) => d.id === payModalDebtId);
+                const currentPayFin = currentPayDebt ? getDebtFinancials(currentPayDebt.id) : null;
+                return (
+                  <>
+                    {paySuccessMsg && (
+                      <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{paySuccessMsg}</span>
+                      </div>
+                    )}
 
-              {payError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-semibold">{payError}</span>
-                </div>
-              )}
+                    {payError && (
+                      <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span className="font-semibold">{payError}</span>
+                        </div>
+                        {currentPayFin && parseFloat(payAmount || '0') > currentPayFin.saldoPendiente && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayAmount(currentPayFin.saldoPendiente.toFixed(2));
+                              setPayError('');
+                            }}
+                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition-colors shrink-0"
+                          >
+                            Ajustar a saldo (${currentPayFin.saldoPendiente.toFixed(2)})
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* Panel Contenedor Unificado con 2 Columnas Estructuradas */}
               <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200 space-y-5">
@@ -2913,20 +3002,20 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       })()
                     )}
 
-                    {/* Adjuntar Comprobante de Pago (Manual, SIN OCR) */}
+                    {/* Adjuntar Comprobante de Pago con Lectura OCR Inteligente */}
                     <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-3">
                       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                         <div className="flex items-center gap-2">
                           <FileText className="w-4 h-4 text-sky-600 shrink-0" />
                           <span className="text-xs text-slate-900 font-bold">
-                            Comprobante de Pago (Voucher / Recibo)
+                            Comprobante de Pago (Lectura Automática)
                           </span>
                         </div>
                         <label
-                          className="cursor-pointer px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors shrink-0 shadow-2xs inline-flex items-center gap-1.5"
+                          className="cursor-pointer px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold transition-colors shrink-0 shadow-2xs inline-flex items-center gap-1.5"
                         >
                           <Upload className="w-3.5 h-3.5" />
-                          <span>{payUploadedFileName ? 'Cambiar Archivo' : 'Adjuntar Voucher (PDF / Img)'}</span>
+                          <span>{payUploadedFileName ? 'Cambiar Archivo' : 'Subir Comprobante (PDF / Img)'}</span>
                           <input
                             type="file"
                             accept="image/*,.pdf"
@@ -2937,8 +3026,34 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                       </div>
 
                       <p className="text-[11px] text-slate-500">
-                        Adjunte el comprobante digital de la transacción. Los datos del banco, transacción, monto y fecha se capturan de forma manual a continuación.
+                        Sube el comprobante de cualquier entidad bancaria. El sistema leerá automáticamente el banco, monto, fecha y transacción, permitiéndote modificarlos a la derecha.
                       </p>
+
+                      {/* Estado de escaneo OCR */}
+                      {isPayOcrScanning && (
+                        <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-lg text-xs text-sky-800 flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                          <span>Extrayendo datos de la factura/comprobante con OCR...</span>
+                        </div>
+                      )}
+
+                      {/* Notificación de datos detectados */}
+                      {payOcrExtracted && !isPayOcrScanning && (
+                        <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <div>
+                            <strong className="font-semibold">Datos leídos automáticamente:</strong>
+                            <p className="text-[11px] text-emerald-700 mt-0.5">
+                              {payOcrExtracted.banco && <span>Entidad: <strong>{payOcrExtracted.banco}</strong> · </span>}
+                              {payOcrExtracted.monto && <span>Monto: <strong>${payOcrExtracted.monto.toFixed(2)}</strong> · </span>}
+                              {payOcrExtracted.fecha && <span>Fecha: <strong>{payOcrExtracted.fecha}</strong> · </span>}
+                              {(payOcrExtracted.numeroTransaccion || payOcrExtracted.numeroFactura) && (
+                                <span>N° Transacción/Doc: <strong>{payOcrExtracted.numeroTransaccion || payOcrExtracted.numeroFactura}</strong></span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      )}
 
                       {/* Estado del archivo cargado */}
                       {payUploadedFileName ? (
@@ -3019,6 +3134,28 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           onChange={(e) => setPayAmount(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-extrabold text-base font-mono focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:bg-white focus:outline-none shadow-2xs"
                         />
+                        {(() => {
+                          const currentDebt = debtToPay || debts.find((d) => d.id === payModalDebtId);
+                          const curFin = currentDebt ? getDebtFinancials(currentDebt.id) : null;
+                          if (curFin && parseFloat(payAmount || '0') > curFin.saldoPendiente + 0.01) {
+                            return (
+                              <div className="mt-1.5 flex items-center justify-between p-1.5 bg-amber-50 border border-amber-200 rounded-lg text-[10px] text-amber-900">
+                                <span>Supera el saldo (${curFin.saldoPendiente.toFixed(2)})</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPayAmount(curFin.saldoPendiente.toFixed(2));
+                                    setPayError('');
+                                  }}
+                                  className="font-bold underline text-amber-700 hover:text-amber-800 ml-1.5 cursor-pointer"
+                                >
+                                  Ajustar a saldo
+                                </button>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1 text-xs">
@@ -3120,14 +3257,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                   { value: 'Tarjeta Débito (Datafast)', label: 'Tarjeta Débito (Datafast)' },
                                 ]
                               : [
-                                  { value: 'Banco Pichincha', label: 'Banco Pichincha' },
-                                  { value: 'Banco Guayaquil', label: 'Banco Guayaquil' },
-                                  { value: 'Banco del Pacífico', label: 'Banco del Pacífico' },
-                                  { value: 'Produbanco', label: 'Produbanco' },
-                                  { value: 'Banco Internacional', label: 'Banco Internacional' },
-                                  { value: 'Cooperativa JEP', label: 'Cooperativa JEP' },
-                                  { value: 'PayPal', label: 'PayPal' },
-                                  { value: 'PayPhone', label: 'PayPhone' },
+                                  ...ECUADORIAN_BANKS.map((b) => ({ value: b, label: b })),
+                                  ...(payBank && !ECUADORIAN_BANKS.includes(payBank)
+                                    ? [{ value: payBank, label: payBank }]
+                                    : []),
                                 ]
                           }
                           value={payBank}

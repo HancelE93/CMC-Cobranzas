@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production builds
+dist/
+*/dist/
+build/
+*/build/
+
+# Logs & coverage
+*.log
+coverage/
+*/coverage/
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.traineddata
+
+# System
+.DS_Store
+Thumbs.db

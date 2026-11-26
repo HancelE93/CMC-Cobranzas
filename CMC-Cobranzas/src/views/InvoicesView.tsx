@@ -25,6 +25,7 @@ import {
 
 import { Pagination } from '../components/common/Pagination';
 import { DatePicker } from '../components/common/DatePicker';
+import { extractVoucherData } from '../utils/ocrService';
 
 const getInitials = (nombres: string, apellidos: string) => {
   const n = (nombres || '').trim().split(/\s+/)[0] || '';
@@ -65,6 +66,62 @@ export const InvoicesView: React.FC = () => {
   const [formNombreArchivo, setFormNombreArchivo] = useState('');
   const [formObservaciones, setFormObservaciones] = useState('');
   const [formError, setFormError] = useState('');
+  const [formInvoiceFile, setFormInvoiceFile] = useState<File | null>(null);
+  const [formInvoicePreviewUrl, setFormInvoicePreviewUrl] = useState<string | null>(null);
+  const [isInvoiceOcrScanning, setIsInvoiceOcrScanning] = useState(false);
+  const [invoiceOcrExtracted, setInvoiceOcrExtracted] = useState<any>(null);
+
+  const handleInvoiceFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFormInvoiceFile(file);
+    setFormNombreArchivo(file.name);
+
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setFormInvoicePreviewUrl(ev.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setFormInvoicePreviewUrl(null);
+    }
+
+    setIsInvoiceOcrScanning(true);
+    try {
+      const extracted = await extractVoucherData(file);
+      setInvoiceOcrExtracted(extracted);
+      if (extracted.numeroFactura) {
+        setFormNumero(extracted.numeroFactura);
+      } else if (extracted.numeroTransaccion) {
+        setFormNumero(extracted.numeroTransaccion);
+      }
+      if (extracted.monto && extracted.monto > 0) {
+        setFormMonto(extracted.monto.toFixed(2));
+      }
+      if (extracted.fecha) {
+        setFormFecha(extracted.fecha);
+      }
+      if (extracted.ordenante) {
+        setFormObservaciones(`Cliente/Titular en documento: ${extracted.ordenante}`);
+      }
+      // Auto-emparejar cliente si coincide cédula o apellido
+      const rawLower = (extracted.rawText || '').toLowerCase();
+      const matchedClient = clients.find((c) =>
+        (c.cedula && rawLower.includes(c.cedula.toLowerCase())) ||
+        (c.apellidos && c.apellidos.length > 3 && rawLower.includes(c.apellidos.toLowerCase()))
+      );
+      if (matchedClient) {
+        setFormClientId(matchedClient.id);
+      }
+    } catch {
+      // Continuar con captura manual
+    } finally {
+      setIsInvoiceOcrScanning(false);
+      e.target.value = '';
+    }
+  };
 
   const canCreate = hasPermission('facturas', 'crear');
   const canModify = hasPermission('facturas', 'modificar');
@@ -237,6 +294,9 @@ export const InvoicesView: React.FC = () => {
     setFormMonto('');
     setFormNombreArchivo('');
     setFormObservaciones('');
+    setFormInvoiceFile(null);
+    setFormInvoicePreviewUrl(null);
+    setInvoiceOcrExtracted(null);
   };
 
   const handleOpenEdit = (inv: Invoice) => {
@@ -248,6 +308,9 @@ export const InvoicesView: React.FC = () => {
     setFormMonto(inv.monto ? inv.monto.toString() : '');
     setFormNombreArchivo(inv.nombreArchivo || '');
     setFormObservaciones(inv.observaciones || '');
+    setFormInvoiceFile(null);
+    setFormInvoicePreviewUrl(null);
+    setInvoiceOcrExtracted(null);
     setFormError('');
     setIsRegisterModalOpen(true);
   };
@@ -680,7 +743,19 @@ export const InvoicesView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Archivo PDF Factura</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-700">Archivo de Factura</label>
+                    <label className="cursor-pointer text-[11px] font-bold text-sky-600 hover:text-sky-700 flex items-center gap-1">
+                      <Upload className="w-3 h-3" />
+                      <span>{formNombreArchivo ? 'Cambiar archivo' : 'Subir Factura (PDF/Img)'}</span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        className="hidden"
+                        onChange={handleInvoiceFileUpload}
+                      />
+                    </label>
+                  </div>
                   <input
                     type="text"
                     placeholder="Factura_001_DianaTorres.pdf"
@@ -690,6 +765,31 @@ export const InvoicesView: React.FC = () => {
                   />
                 </div>
               </div>
+
+              {isInvoiceOcrScanning && (
+                <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-800 flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                  <span>Leyendo datos de la factura con OCR inteligente...</span>
+                </div>
+              )}
+
+              {invoiceOcrExtracted && !isInvoiceOcrScanning && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="font-semibold">Factura / Documento analizado automáticamente:</strong>
+                    <p className="text-[11px] text-emerald-700 mt-0.5">
+                      {(invoiceOcrExtracted.numeroFactura || invoiceOcrExtracted.numeroTransaccion) && (
+                        <span>No/Ref: <strong>{invoiceOcrExtracted.numeroFactura || invoiceOcrExtracted.numeroTransaccion}</strong> · </span>
+                      )}
+                      {invoiceOcrExtracted.monto && <span>Monto: <strong>${invoiceOcrExtracted.monto.toFixed(2)}</strong> · </span>}
+                      {invoiceOcrExtracted.fecha && <span>Fecha: <strong>{invoiceOcrExtracted.fecha}</strong> · </span>}
+                      {invoiceOcrExtracted.banco && <span>Entidad: <strong>{invoiceOcrExtracted.banco}</strong></span>}
+                    </p>
+                    <span className="text-[10px] text-emerald-600 italic">Los campos se auto-completaron y puedes editarlos libremente.</span>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Observaciones</label>

@@ -102,10 +102,12 @@ export interface ExtractedData {
   fecha?: string;
   monto?: number;
   numeroTransaccion?: string;
+  numeroFactura?: string;
   banco?: string;
   referencia?: string;
   confianza: number; // 0 a 100
   camposDudosos?: string[];
+  rawText?: string;
 }
 
 export interface Voucher {

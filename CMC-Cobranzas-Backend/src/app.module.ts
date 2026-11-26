@@ -17,6 +17,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
 import { CashFlowModule } from './modules/cashflow/cashflow.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { CashFlowModule } from './modules/cashflow/cashflow.module';
     ReconciliationModule,
     InvoicesModule,
     CashFlowModule,
+    AuditModule,
   ],
   providers: [
     {

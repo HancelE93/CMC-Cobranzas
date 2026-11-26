@@ -27,6 +27,21 @@ Desarrollado para **Clear Minds Consultores**
 
 ---
 
+## Credenciales de Acceso para Demostración (Vercel / Demo)
+
+Para acceder a la versión desplegada en Vercel o en entorno local, utiliza cualquiera de los siguientes usuarios:
+
+| Perfil | Usuario | Contraseña | Rol y Permisos |
+|:---|:---|:---|:---|
+| **Administrador General** | `admin` | `Admin123*` | Control total del sistema, auditoría, usuarios y finanzas. |
+| **Operador de Cobranzas** | `espin` | `Admin123*` | Cartera, pagos, conciliación bancaria y facturación. |
+| **Líder de Cartera** | `chris` | `Admin123*` | Cobranzas, compromisos y aprobaciones. |
+| **Contabilidad y Facturas** | `contabilidad01` | `Admin123*` | Facturación documental y conciliación bancaria. |
+
+> En la pantalla de inicio de sesión de la aplicación web también cuentas con botones de **acceso rápido en 1 clic** para autocompletar estas credenciales.
+
+---
+
 ## 01. Descripción del proyecto
 
 **CMC Cobranzas** es una plataforma empresarial diseñada para centralizar y optimizar la gestión financiera y administrativa de cuentas por cobrar correspondientes a programas de formación académica.
