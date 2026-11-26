@@ -18,6 +18,8 @@ Desarrollado para **Clear Minds Consultores**
 <img src="https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
 <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
 <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" />
+<img src="https://img.shields.io/badge/OCR-Tesseract.js-FFA500?style=for-the-badge&logo=tesseract&logoColor=white" />
+<img src="https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" />
 
 <br/><br/>
 
@@ -153,6 +155,8 @@ PostgreSQL como motor relacional, con Prisma ORM para la gestión de modelos, co
 | Sesiones | Cookies httpOnly |
 | Contraseñas | bcrypt |
 | Validaciones | class-validator |
+| Motor OCR | Tesseract.js + Regex Heurístico |
+| Despliegue Frontend | Vercel |
 | Versionamiento | Git / GitHub |
 
 ---
@@ -255,7 +259,35 @@ El flujo contempla también la revisión manual de movimientos que no encuentren
 
 ---
 
-## 07. Seguridad y auditoría
+## 07. Extracción Inteligente de Comprobantes y Facturas (Motor OCR)
+
+El sistema incorpora un motor de lectura y procesamiento inteligente de comprobantes de pago, transferencias y facturas del SRI, optimizado para el ecosistema financiero ecuatoriano.
+
+> [!NOTE]
+> **Decisión Arquitectónica sobre AWS Textract:**
+> Durante la fase final del proyecto, se evaluó e investigó la integración de **AWS Textract** como servicio en la nube para el análisis documental automatizado. No obstante, debido a **políticas de seguridad, permisos restringidos de IAM y directrices de infraestructura cloud corporativa de la empresa**, no fue posible habilitar dicho servicio gestionado. En su lugar, se diseñó e implementó un motor de procesamiento OCR cliente/neuronal de alto rendimiento (`Tesseract.js`) acoplado a un parseador heurístico multi-etapa en TypeScript. Esta solución garantizó privacidad absoluta de datos bancarios (procesamiento local sin salida a servidores de terceros), costo operativo cero y disponibilidad inmediata sin latencia de red.
+
+### Capacidades del motor de extracción:
+
+1. **Reconocimiento Multi-Entidad Bancaria:**
+   * Detección automática de la entidad emisora: *Banco Pichincha, Banco del Pacífico, Produbanco, Banco Guayaquil, Banco Bolivariano, Banco Internacional, Banco General Rumiñahui, Banco Solidario, Cooperativas (JEP, Policía Nacional, Alianza del Valle, 29 de Octubre), billeteras digitales (Deuna, PayPhone, PayPal)* y facturación electrónica del SRI.
+   * **Algoritmo de Prioridad Emisor vs. Destino:** Aplica una penalización a menciones de cuentas o bancos beneficiarios (identificados por prefijos como `"Para:"`, `"Institución destino:"`, `"Banco destino:"`), asegurando que en transferencias interbancarias se detecte con precisión el banco emisor de la cabecera.
+
+2. **Algoritmo de Extracción de Montos Multietapa:**
+   * **Prioridad 1 (Totales Generales):** Captura etiquetas de facturación como `VALOR TOTAL`, `IMPORTE TOTAL`, `TOTAL A PAGAR`, `TOTAL FACTURA`, `TOTAL DEBITADO`.
+   * **Prioridad 2 (Etiquetas de Transferencia):** Captura `MONTO`, `TOTAL`, `VALOR`, `IMPORTE`.
+   * **Prioridad 3 (Líneas de Divisa):** Procesa importes formateados (`$140.00`, `$ 160,56`, `140 USD`).
+   * **Tolerancia a Artefactos Tipográficos:** Normalización de separadores (`.` y `,`), tolerancia a espacios intermedios (`140 . 00`) y corrección de ceros leídos erróneamente como letras `O` (`.OO` → `.00`).
+
+3. **Flujos Integrados en la Aplicación:**
+   * **Módulo de Cobranzas — Registrar Pago:** Autocompleta banco emisor, monto a pagar, fecha efectiva, número de transacción y titular ordenante. Incluye asistente interactivo para ajustar el monto con 1 clic si supera el saldo pendiente de la deuda.
+   * **Módulo de Cobranzas — Nueva Venta / Adquisición:** Activa automáticamente el abono inicial por transferencia, asigna la entidad bancaria, fecha de adquisición, compromiso (+30 días) y número de transacción.
+   * **Módulo de Facturación Documental:** Extrae número de factura o secuencia de comprobante, monto facturado, fecha y notas, vinculando de forma inteligente al cliente si su cédula o apellido coincide en el documento.
+   * **Edición 100% Flexible:** Todos los datos autocompletados pueden ser editados, verificados o modificados por el operador antes de guardar.
+
+---
+
+## 08. Seguridad y auditoría
 
 La solución contempla controles de acceso y mecanismos de protección para las operaciones financieras.
 
@@ -292,7 +324,7 @@ El diseño contempla la conservación del historial de eventos y evita su elimin
 
 ---
 
-## 08. Requisitos del entorno
+## 09. Requisitos del entorno
 
 Antes de ejecutar el proyecto, se requiere:
 
@@ -307,7 +339,7 @@ Antes de ejecutar el proyecto, se requiere:
 
 ---
 
-## 09. Instalación y ejecución
+## 10. Instalación y ejecución
 
 ### 01 — Clonar el repositorio
 
@@ -390,7 +422,44 @@ npm run dev
 
 ---
 
-## 10. Estándares de desarrollo
+## 11. Despliegue en Vercel (Frontend Demo)
+
+La aplicación cliente de **CMC Cobranzas** está optimizada para su despliegue estático continuo en **Vercel**:
+
+### ¿Cómo actualizar el despliegue en Vercel?
+
+Vercel está conectado al repositorio de GitHub y despliega automáticamente ante cualquier cambio en la rama principal. Para actualizar la versión en producción:
+
+#### Opción A: Mediante Pull Request en GitHub (Recomendada)
+1. Ve a tu repositorio en GitHub: [Pull Request para `feature/invoice-ocr-and-final-phase`](https://github.com/HancelE93/CMC-Cobranzas/pull/new/feature/invoice-ocr-and-final-phase).
+2. Crea el Pull Request hacia la rama `main` y pulsa **Merge Pull Request**.
+3. Vercel detectará el commit en `main` y compilará automáticamente la nueva versión en aproximadamente 30 segundos.
+
+#### Opción B: Fusión local y Push a `main`
+Si prefieres actualizar directamente desde la terminal:
+```bash
+# 1. Cambiar a la rama principal
+git checkout main
+
+# 2. Fusionar los cambios de la fase final y OCR
+git merge feature/invoice-ocr-and-final-phase
+
+# 3. Subir a GitHub para que Vercel despliegue en automático
+git push origin main
+```
+
+#### Opción C: Redespliegue desde el Dashboard de Vercel
+1. Ingresa a [vercel.com](https://vercel.com) y selecciona el proyecto **CMC-Cobranzas**.
+2. Dirígete a la pestaña **Deployments**.
+3. En el último despliegue o en el menú de los tres puntos `...`, selecciona **Redeploy**.
+
+> [!TIP]
+> **Modo Standalone / Demo en Vercel:**
+> El frontend incluye un mecanismo de contingencia para demostraciones en la nube. Si la API backend de NestJS no está expuesta públicamente, el sistema conmuta automáticamente a modo local sin errores de red, permitiendo autenticarse con las credenciales demo en 1 clic y operar los módulos de cobranzas y facturación fluidamente.
+
+---
+
+## 12. Estándares de desarrollo
 
 El proyecto sigue criterios de calidad y mantenibilidad orientados al desarrollo de software empresarial.
 
@@ -429,7 +498,7 @@ chore(deps): update project dependencies
 
 ---
 
-## 11. Identidad visual
+## 13. Identidad visual
 
 La interfaz está basada en una identidad corporativa inspirada en Clear Minds Consultores.
 
