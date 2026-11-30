@@ -39,7 +39,7 @@ const BANK_CATALOG = [
 
 function cleanNumber(str: string): number {
   if (!str) return NaN;
-  let clean = str.replace(/[oO]/g, '0').replace(/[\$\sUSDusdeurEUR]/g, '');
+  let clean = str.replace(/[oO]/g, '0').replace(/[\$\sUSDusdeurEUR§]/g, '');
   if (clean.includes(',') && clean.includes('.')) {
     const lastComma = clean.lastIndexOf(',');
     const lastDot = clean.lastIndexOf('.');
@@ -70,12 +70,14 @@ export function parseReceiptText(text: string, baseConfidence = 90): ExtractedRe
     }
   }
 
-  // 2. Detect Monto (Priority 1: Labeled totals, Priority 2: Standard totals, Priority 3: Currency line)
+  // 2. Detect Monto (Priority 1: Labeled totals, Priority 2: Transaction outcomes, Priority 3: Currency line)
   const amountPatterns = [
-    /(?:valor\s+total|importe\s+total|total\s+a\s+pagar|total\s+debitado|total\s+factura|monto\s+total)\s*[:=\-]?\s*\$?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
-    /(?:monto\s+transferido|monto|total|valor|importe)\s*[:=\-]?\s*\$?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
-    /\$\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
-    /([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2}))\s*(?:USD|\$)/i
+    /(?:valor\s+total|importe\s+total|total\s+a\s+pagar|total\s+debitado|total\s+factura|monto\s+total|monto\s+transferido|valor\s+transferido|cantidad\s+transferida|monto\s+pagado|total)\s*[:=\-]?\s*[$Ss§]?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
+    /(?:transferencia\s+exitosa|pago\s+exitoso|transacci[oó]n\s+exitosa|abono\s+exitoso)\D{0,15}[$Ss§]?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
+    /(?:monto|valor|importe|abono|debito)\s*[:=\-]?\s*[$Ss§]?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
+    /(?:[\$§]|USD|US\$)\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2})?)/i,
+    /([0-9]{1,4}(?:[\s.,][0-9]{3})*(?:[\s.,][0-9oO]{2}))\s*(?:USD|US\$|[\$§]|d[oó]lares)/i,
+    /(?:^|[\r\n])\s*[$Ss§]?\s*([0-9]{1,4}(?:[\s.,][0-9]{3})*[.,][0-9oO]{2})\s*(?:$|[\r\n])/m,
   ];
   for (const pat of amountPatterns) {
     const match = text.match(pat);

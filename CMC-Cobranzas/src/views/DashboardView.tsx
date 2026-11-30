@@ -16,7 +16,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { ModuleName, Payment } from '../types';
-import { renderBankBadge } from './BankReconciliationView';
+import { renderBankBadge } from '../utils/bank-badge';
 
 interface DashboardViewProps {
   onNavigate: (module: ModuleName) => void;
