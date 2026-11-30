@@ -24,11 +24,17 @@ import {
   Phone,
   Mail,
   FileSpreadsheet,
+  Printer,
+  MessageCircle,
 } from 'lucide-react';
 
 import { CustomSelect } from '../components/common/CustomSelect';
 import { Pagination } from '../components/common/Pagination';
-import { renderBankBadge } from './BankReconciliationView';
+import { renderBankBadge } from '../utils/bank-badge';
+import {
+  validateEcuadorianCedula,
+  validateEcuadorianPhone,
+} from '../utils/ecuadorian-id.validator';
 
 const getInitials = (nombres: string, apellidos: string) => {
   const n = (nombres || '').trim().split(/\s+/)[0] || '';
@@ -55,6 +61,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     getDebtFinancials,
     auditLogs,
     hasPermission,
+    exportToCSV,
+    exportToPDF,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,6 +99,73 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   const canCreate = hasPermission('clientes', 'crear');
   const canModify = hasPermission('clientes', 'modificar');
+  const canExport = hasPermission('clientes', 'exportar');
+
+  // Export handlers
+  const handleExportExcel = () => {
+    if (!canExport) return;
+    const headers = [
+      'Cédula / Identificación',
+      'Nombres',
+      'Apellidos',
+      'Teléfono',
+      'Correo Electrónico',
+      'Estado',
+      'Total Acordado ($)',
+      'Total Pagado ($)',
+      'Saldo Pendiente ($)',
+    ];
+    const rows = filteredClients.map((c) => {
+      const fin = getClientFinancials(c.id);
+      return [
+        c.cedula,
+        c.nombres,
+        c.apellidos,
+        c.telefono || 'N/A',
+        c.correo || 'N/A',
+        c.estado.toUpperCase(),
+        (fin?.totalPrecioAcordado ?? 0).toFixed(2),
+        (fin?.totalPagado ?? 0).toFixed(2),
+        (fin?.saldoPendienteTotal ?? 0).toFixed(2),
+      ];
+    });
+    exportToCSV(
+      `Directorio_Clientes_Alumnos_${new Date().toISOString().slice(0, 10)}`,
+      headers,
+      rows,
+    );
+  };
+
+  const handleExportPDF = () => {
+    if (!canExport) return;
+    const headers = [
+      'Cédula',
+      'Cliente / Alumno',
+      'Teléfono',
+      'Estado',
+      'Total Acordado ($)',
+      'Total Pagado ($)',
+      'Saldo ($)',
+    ];
+    const rows = filteredClients.map((c) => {
+      const fin = getClientFinancials(c.id);
+      return [
+        c.cedula,
+        `${c.nombres} ${c.apellidos}`,
+        c.telefono || 'N/A',
+        c.estado.toUpperCase(),
+        `$${(fin?.totalPrecioAcordado ?? 0).toFixed(2)}`,
+        `$${(fin?.totalPagado ?? 0).toFixed(2)}`,
+        `$${(fin?.saldoPendienteTotal ?? 0).toFixed(2)}`,
+      ];
+    });
+    exportToPDF(
+      'Directorio Oficial de Clientes y Alumnos',
+      headers,
+      rows,
+      'Listado general de alumnos registrados con saldos financieros actualizados',
+    );
+  };
 
   // Pagination state (15, 20, 25)
   const [currentPage, setCurrentPage] = useState(1);
@@ -138,8 +213,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setFormError('');
 
     const cleanCedula = formData.cedula.trim();
-    if (!/^\d{10}$/.test(cleanCedula)) {
-      setFormError('La cédula debe contener exactamente 10 dígitos numéricos (sin letras ni espacios).');
+    const cedulaVal = validateEcuadorianCedula(cleanCedula);
+    if (!cedulaVal.isValid) {
+      setFormError(cedulaVal.error || 'La cédula ingresada no es válida.');
       return;
     }
 
@@ -153,6 +229,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(cleanApellidos)) {
       setFormError('Los apellidos solo deben contener letras (mínimo 2 caracteres).');
       return;
+    }
+
+    const cleanTelefono = formData.telefono.trim();
+    if (cleanTelefono) {
+      const phoneVal = validateEcuadorianPhone(cleanTelefono);
+      if (!phoneVal.isValid) {
+        setFormError(phoneVal.error || 'Número de teléfono inválido.');
+        return;
+      }
     }
 
     const cleanCorreo = formData.correo.trim();
@@ -335,6 +420,27 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             </button>
           </div>
 
+          {canExport && (
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={handleExportExcel}
+                className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs"
+                title="Exportar directorio de clientes a Excel / CSV"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Excel</span>
+              </button>
+              <button
+                onClick={handleExportPDF}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs"
+                title="Exportar o imprimir directorio de clientes en PDF"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-600" />
+                <span>PDF</span>
+              </button>
+            </div>
+          )}
+
           {canCreate && (
             <>
               <button
@@ -428,6 +534,29 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <div className="flex items-center gap-1 font-mono text-[11px]">
                         <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                         <span>{client.telefono}</span>
+                        {client.telefono && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const cleanPhone = client.telefono.replace(/\D/g, '');
+                              const fullPhone = cleanPhone.startsWith('593')
+                                ? cleanPhone
+                                : `593${cleanPhone.replace(/^0/, '')}`;
+                              const text = encodeURIComponent(
+                                `Estimado(a) ${client.nombres} ${client.apellidos}, le saludamos de CMC Cobranzas.\n\n` +
+                                  `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} por liquidar.\n` +
+                                  `Para reportar su comprobante de pago, por favor remítalo por este medio.\n\n` +
+                                  `Muchas gracias.`,
+                              );
+                              window.open(`https://wa.me/${fullPhone}?text=${text}`, '_blank');
+                            }}
+                            className="p-1 hover:bg-emerald-100 rounded text-emerald-600 hover:text-emerald-700 transition-colors"
+                            title="Enviar recordatorio de cobro por WhatsApp"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                       <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
                         <Mail className="w-3 h-3 text-slate-400 shrink-0" />

@@ -24,7 +24,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { DatePicker } from '../components/common/DatePicker';
-import { renderBankBadge } from './BankReconciliationView';
+import { renderBankBadge } from '../utils/bank-badge';
 
 type ReportType =
   | 'cartera'

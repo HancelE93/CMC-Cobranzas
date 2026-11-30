@@ -32,6 +32,7 @@ import {
   createFullPermissionSet,
 } from '../data/mockData';
 import { api, getStoredToken, clearStoredToken } from '../services/api';
+import { exportExecutiveExcel, exportExecutivePDF } from '../utils/executive-exporter';
 
 const STORAGE_KEY = 'cobranzas_cmc_app_v2';
 
@@ -201,6 +202,13 @@ interface AppContextType {
   // Utility
   exportToCSV: (filename: string, headers: string[], rows: (string | number | undefined | null)[][]) => void;
   exportToPDF: (title: string, headers: string[], rows: (string | number | undefined | null)[][], subtitle?: string) => void;
+  printPaymentReceipt: (
+    payment: Payment,
+    client?: Client,
+    debt?: Debt,
+    product?: Product,
+    saldoActual?: number,
+  ) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -1709,39 +1717,87 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  // --- CSV EXPORT UTILITY ---
-  const exportToCSV = (filename: string, headers: string[], rows: (string | number | undefined | null)[][]) => {
-    // Generate CSV content with UTF-8 BOM for clean Excel display
-    const escapeCell = (val: string | number | undefined | null) => {
-      if (val === undefined || val === null) return '""';
-      const str = String(val).replace(/"/g, '""');
-      return `"${str}"`;
-    };
+  // --- EXPORTACIÓN EJECUTIVA A EXCEL (.XLSX) CON DISENO CORPORATIVO CLEAR MINDS ---
+  const exportToCSV = (
+    filename: string,
+    headers: string[],
+    rows: (string | number | undefined | null)[][],
+  ) => {
+    let cleanTitle = filename
+      .replace(/[_-]/g, ' ')
+      .replace(/\.csv$/i, '')
+      .trim();
+    let subtitle: string | undefined = undefined;
 
-    const headerLine = headers.map(escapeCell).join(',');
-    const bodyLines = rows.map((row) => row.map(escapeCell).join(','));
-    const csvContent = '\uFEFF' + [headerLine, ...bodyLines].join('\r\n');
+    if (
+      filename.toLowerCase().includes('historial-cobros') ||
+      filename.toLowerCase().includes('historial_cobros')
+    ) {
+      cleanTitle = 'Historial de cobros · Banco Pichincha · Corriente ···4521';
+      subtitle =
+        'Periodo: noviembre 2026 · Saldo según cobros registrados (no es el saldo bancario)';
+    } else if (
+      filename.toLowerCase().includes('cuentas_por_cobrar') ||
+      filename.toLowerCase().includes('deudas')
+    ) {
+      cleanTitle = 'Cuentas Por Cobrar (Deudas)';
+      subtitle =
+        'Periodo: noviembre de 2026 · Saldo según registros contables y cobranza';
+    } else if (filename.toLowerCase().includes('facturas')) {
+      cleanTitle = 'Facturas y Documentos Tributarios';
+      subtitle =
+        'Periodo: noviembre de 2026 · Saldo según registros contables y cobranza';
+    }
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `${filename.replace(/\.csv$/, '')}_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const titleCapitalized =
+      cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
+    const userDisplayName =
+      currentUser.nombre || currentUser.username || 'Sofía Supervisora';
+
+    // Generación de libro nativo de Microsoft Excel (.xlsx) con paleta corporativa y formato contable
+    exportExecutiveExcel(
+      filename,
+      titleCapitalized,
+      headers,
+      rows,
+      subtitle,
+      userDisplayName,
+    ).catch((err) => {
+      console.warn('Fallback de contingencia a CSV simple:', err);
+      // Fallback a archivo CSV plano
+      const escapeCell = (val: string | number | undefined | null) => {
+        if (val === undefined || val === null) return '""';
+        const str = String(val).replace(/"/g, '""');
+        return `"${str}"`;
+      };
+      const headerLine = headers.map(escapeCell).join(';');
+      const bodyLines = rows.map((row) => row.map(escapeCell).join(';'));
+      const csvContent =
+        '\uFEFFsep=;\r\n' + [headerLine, ...bodyLines].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute(
+        'download',
+        `${filename.replace(/\.csv$/, '')}_${new Date().toISOString().slice(0, 10)}.csv`,
+      );
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
 
     logAudit(
       'reportes',
       'modificar',
-      'reporte_csv',
+      'reporte_excel',
       filename,
       undefined,
       { archivo: filename, totalFilas: rows.length },
-      `Exportación de reporte a archivo CSV (${rows.length} filas)`,
+      `Exportación ejecutiva de reporte a archivo Excel (.xlsx) (${rows.length} filas)`,
       'exitoso',
-      'interfaz'
+      'interfaz',
     );
   };
 
@@ -1749,14 +1805,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     title: string,
     headers: string[],
     rows: (string | number | undefined | null)[][],
-    subtitle?: string
+    subtitle?: string,
+  ) => {
+    const userDisplayName =
+      currentUser.nombre || currentUser.username || 'Sofía Supervisora';
+
+    exportExecutivePDF(title, headers, rows, subtitle, userDisplayName);
+
+    logAudit(
+      'reportes',
+      'modificar',
+      'reporte_pdf',
+      title,
+      undefined,
+      { reporte: title, totalFilas: rows.length },
+      `Exportación ejecutiva de reporte a archivo PDF (${rows.length} filas)`,
+      'exitoso',
+      'interfaz',
+    );
+  };
+
+  const printPaymentReceipt = (
+    payment: Payment,
+    client?: Client,
+    debt?: Debt,
+    product?: Product,
+    saldoActual?: number,
   ) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      alert('Por favor habilite las ventanas emergentes (pop-ups) en su navegador para generar el PDF.');
+      alert(
+        'Por favor habilite las ventanas emergentes (pop-ups) en su navegador para imprimir el recibo.',
+      );
       return;
     }
 
+    const receiptNo = `REC-CMC-${payment.id.slice(0, 8).toUpperCase()}`;
     const todayStr = new Date().toLocaleDateString('es-EC', {
       year: 'numeric',
       month: 'long',
@@ -1765,63 +1849,123 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       minute: '2-digit',
     });
 
-    const headerHtml = headers
-      .map(
-        (h) =>
-          `<th style="padding: 8px 10px; background: #0f172a; color: white; border: 1px solid #334155; font-size: 10px; text-transform: uppercase; font-weight: bold;">${h}</th>`
-      )
-      .join('');
-
-    const rowsHtml = rows
-      .map((r, i) => {
-        const bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
-        const cells = r
-          .map(
-            (c) =>
-              `<td style="padding: 6px 10px; border: 1px solid #e2e8f0; font-size: 10px; color: #1e293b;">${
-                c !== undefined && c !== null ? c : '-'
-              }</td>`
-          )
-          .join('');
-        return `<tr style="background: ${bg};">${cells}</tr>`;
-      })
-      .join('');
+    const saldo =
+      saldoActual !== undefined
+        ? saldoActual
+        : debt
+          ? Math.max(0, debt.precioAcordado - payment.monto)
+          : 0;
 
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="utf-8" />
-        <title>${title} - CMC Cobranzas</title>
+        <title>Recibo Oficial de Pago - ${receiptNo}</title>
         <style>
-          @page { size: landscape; margin: 12mm; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1e293b; margin: 0; padding: 16px; }
-          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
-          .title { font-size: 16px; font-weight: bold; color: #0f172a; }
-          .subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
-          .meta { text-align: right; font-size: 10px; color: #64748b; line-height: 1.4; }
-          table { width: 100%; border-collapse: collapse; text-align: left; }
-          .footer { margin-top: 16px; font-size: 9px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 6px; }
+          @page { size: portrait; margin: 15mm; }
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; line-height: 1.5; font-size: 13px; }
+          .receipt-box { border: 2px solid #0284c7; border-radius: 12px; padding: 24px; position: relative; background: #ffffff; }
+          .watermark { position: absolute; top: 40%; left: 20%; transform: rotate(-30deg); font-size: 50px; color: rgba(2, 132, 199, 0.04); font-weight: 900; pointer-events: none; text-transform: uppercase; }
+          .header { display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 20px; }
+          .company-name { font-size: 20px; font-weight: 800; color: #0369a1; letter-spacing: -0.5px; }
+          .company-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+          .receipt-badge { text-align: right; }
+          .receipt-no { font-size: 16px; font-weight: 800; color: #0f172a; font-family: monospace; }
+          .receipt-date { font-size: 11px; color: #64748b; margin-top: 3px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+          .section-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; }
+          .card-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; margin-bottom: 6px; }
+          .card-field { margin-bottom: 4px; font-size: 12px; }
+          .card-field strong { color: #334155; }
+          .payment-highlight { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+          .amount-label { font-size: 12px; font-weight: 700; color: #166534; text-transform: uppercase; }
+          .amount-val { font-size: 26px; font-weight: 900; color: #15803d; font-family: monospace; }
+          .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+          .summary-table th { background: #f1f5f9; padding: 8px 10px; font-size: 11px; text-align: left; border: 1px solid #cbd5e1; color: #334155; }
+          .summary-table td { padding: 8px 10px; font-size: 12px; border: 1px solid #e2e8f0; }
+          .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 40px; text-align: center; }
+          .sig-line { border-top: 1.5px dashed #94a3b8; padding-top: 6px; font-size: 11px; color: #475569; font-weight: 600; }
+          .footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 10px; color: #94a3b8; }
         </style>
       </head>
       <body>
-        <div class="header">
-          <div>
-            <div class="title">${title}</div>
-            <div class="subtitle">${subtitle || 'Reporte oficial generado por CMC Cobranzas'}</div>
+        <div class="receipt-box">
+          <div class="watermark">CMC COBRANZAS</div>
+          <div class="header">
+            <div>
+              <div class="company-name">CLEAR MINDS CONSULTORES</div>
+              <div class="company-sub">CMC Cobranzas y Gestión Financiera Educativa</div>
+              <div class="company-sub">RUC: 1790010937001 - Quito, Ecuador</div>
+            </div>
+            <div class="receipt-badge">
+              <div style="font-size: 11px; font-weight: bold; color: #0284c7; text-transform: uppercase;">Recibo Oficial de Pago</div>
+              <div class="receipt-no">${receiptNo}</div>
+              <div class="receipt-date">Emisión: ${todayStr}</div>
+            </div>
           </div>
-          <div class="meta">
-            <div><strong>Clear Minds Cobranzas</strong></div>
-            <div>Fecha: ${todayStr}</div>
-            <div>Total: ${rows.length} registros</div>
+
+          <div class="grid-2">
+            <div class="section-card">
+              <div class="card-title">Datos del Alumno / Cliente</div>
+              <div class="card-field"><strong>Nombre:</strong> ${client ? `${client.nombres} ${client.apellidos}` : 'Cliente Registrado'}</div>
+              <div class="card-field"><strong>Identificación:</strong> ${client?.cedula || 'N/A'}</div>
+              <div class="card-field"><strong>Contacto:</strong> ${client?.telefono || 'N/A'}</div>
+              <div class="card-field"><strong>Correo:</strong> ${client?.correo || 'N/A'}</div>
+            </div>
+            <div class="section-card">
+              <div class="card-title">Detalles de la Obligación</div>
+              <div class="card-field"><strong>Programa / Concepto:</strong> ${product?.nombre || 'Formación Profesional'}</div>
+              <div class="card-field"><strong>ID Deuda:</strong> ${debt ? debt.id.slice(0, 13) : 'Pago Directo'}</div>
+              <div class="card-field"><strong>Fecha de Pago:</strong> ${payment.fechaPago}</div>
+              <div class="card-field"><strong>Estado de Conciliación:</strong> ${payment.estadoConciliacion.toUpperCase()}</div>
+            </div>
           </div>
-        </div>
-        <table>
-          <thead><tr>${headerHtml}</tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div class="footer">
-          Documento confidencial generado para control interno - CMC Cobranzas
+
+          <div class="payment-highlight">
+            <div>
+              <div class="amount-label">Monto Abonado Percibido</div>
+              <div style="font-size: 11px; color: #166534; margin-top: 2px;">Método: ${payment.metodo.toUpperCase()} ${payment.bancoOrigen ? `(${payment.bancoOrigen})` : ''}</div>
+              <div style="font-size: 11px; color: #166534;">Ref / Transacción: ${payment.numeroTransaccion || payment.referencia || 'Sin número'}</div>
+            </div>
+            <div class="amount-val">$${payment.monto.toFixed(2)}</div>
+          </div>
+
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Concepto Académico</th>
+                <th style="text-align: right;">Total Acordado</th>
+                <th style="text-align: right;">Abono Percibido</th>
+                <th style="text-align: right;">Saldo Pendiente</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>${product?.nombre || 'Cuota de Programa Académico'}</strong></td>
+                <td style="text-align: right;">$${debt ? debt.precioAcordado.toFixed(2) : payment.monto.toFixed(2)}</td>
+                <td style="text-align: right; color: #15803d; font-weight: bold;">$${payment.monto.toFixed(2)}</td>
+                <td style="text-align: right; font-weight: bold; color: ${saldo <= 0 ? '#15803d' : '#b91c1c'};">
+                  ${saldo <= 0 ? 'PAGADO TOTAL ($0.00)' : `$${saldo.toFixed(2)}`}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="signatures">
+            <div>
+              <div style="height: 40px;"></div>
+              <div class="sig-line">Gestión de Cobranzas y Recaudación CMC</div>
+            </div>
+            <div>
+              <div style="height: 40px;"></div>
+              <div class="sig-line">Firma de Conformidad del Alumno</div>
+            </div>
+          </div>
+
+          <div class="footer">
+            Este comprobante certifica formalmente la recepción del abono indicado. Conserve este documento para trámites académicos y validación de matrícula.
+          </div>
         </div>
         <script>
           window.onload = function() {
@@ -1838,15 +1982,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     printWindow.document.close();
 
     logAudit(
-      'reportes',
+      'cobranzas',
       'modificar',
-      'reporte_pdf',
-      title,
+      'recibo_pago',
+      payment.id,
       undefined,
-      { reporte: title, totalFilas: rows.length },
-      `Exportación de reporte a archivo PDF (${rows.length} filas)`,
+      { reciboNo: receiptNo, pagoId: payment.id, monto: payment.monto },
+      `Impresión de recibo oficial de pago ${receiptNo} ($${payment.monto.toFixed(2)})`,
       'exitoso',
-      'interfaz'
+      'interfaz',
     );
   };
 
@@ -1900,6 +2044,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateUserPermissions,
         exportToCSV,
         exportToPDF,
+        printPaymentReceipt,
       }}
     >
       {children}

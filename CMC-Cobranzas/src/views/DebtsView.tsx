@@ -34,11 +34,16 @@ import {
   AlertOctagon,
   RefreshCw,
   Landmark,
+  MessageCircle,
 } from 'lucide-react';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { Pagination } from '../components/common/Pagination';
 import { DatePicker } from '../components/common/DatePicker';
 import { extractVoucherData } from '../utils/ocrService';
+import {
+  validateEcuadorianCedula,
+  validateEcuadorianPhone,
+} from '../utils/ecuadorian-id.validator';
 
 export type DebtStatusTab = 'todas' | 'al_dia' | 'vencidos' | 'en_comprobacion' | 'conciliados';
 
@@ -94,9 +99,111 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     currentUser,
     exportToCSV,
     exportToPDF,
+    printPaymentReceipt,
   } = useApp();
 
   const canExport = hasPermission('deudas', 'exportar');
+
+  const getModalidadCuotas = (d: Debt, fin: ReturnType<typeof getDebtFinancials>): string => {
+    const totalMeses = d.plazoMeses || (d.cuotas && d.cuotas.length > 1 ? d.cuotas.length : 1);
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+
+    if (totalMeses > 1) {
+      const cuotaVal = d.precioAcordado / totalMeses;
+      const totalAbonado = fin?.validPaymentsTotal || 0;
+      const cuotasPagadas = isLiquidada ? totalMeses : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / cuotaVal));
+      const cuotasFaltantes = Math.max(0, totalMeses - cuotasPagadas);
+
+      if (isLiquidada) {
+        return `${totalMeses} de ${totalMeses} cuotas pagadas (Liquidada)`;
+      }
+      if (cuotasPagadas === 0) {
+        return `0 de ${totalMeses} cuotas pagadas (Faltan ${totalMeses}) · Corte Día ${d.diaCorte || 15}`;
+      }
+      return `${cuotasPagadas} de ${totalMeses} cuotas pagadas (Faltan ${cuotasFaltantes}) · Corte Día ${d.diaCorte || 15}`;
+    }
+
+    return isLiquidada ? 'Contado (Liquidado)' : 'Contado (Pendiente)';
+  };
+
+  const getFechaCompromisoEfectiva = (d: Debt, fin: ReturnType<typeof getDebtFinancials>): string => {
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+    if (isLiquidada) return 'Liquidada';
+
+    if (d.cuotas && d.cuotas.length > 0) {
+      const totalAbonado = fin?.validPaymentsTotal || 0;
+      let acumulado = 0;
+      for (const cuota of d.cuotas) {
+        acumulado += cuota.monto;
+        if (totalAbonado < acumulado - 0.01) {
+          return cuota.fechaVencimiento;
+        }
+      }
+      return d.cuotas[d.cuotas.length - 1].fechaVencimiento;
+    }
+
+    if (d.plazoMeses && d.diaCorte) {
+      const now = new Date();
+      const targetDate = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(30, d.diaCorte));
+      return targetDate.toISOString().slice(0, 10);
+    }
+
+    if (d.fechaCompromisoPago && d.fechaCompromisoPago.trim() !== '') {
+      return d.fechaCompromisoPago;
+    }
+
+    return '-';
+  };
+
+  const getFechasCuotasDetalle = (
+    d: Debt,
+    fin: ReturnType<typeof getDebtFinancials>,
+    shortYear = false,
+  ): string => {
+    const totalMeses = d.plazoMeses || (d.cuotas && d.cuotas.length > 1 ? d.cuotas.length : 1);
+    if (totalMeses <= 1) {
+      return 'Contado';
+    }
+
+    const totalAbonado = fin?.validPaymentsTotal || 0;
+    const isLiquidada = (fin?.saldoPendiente || 0) <= 0.001 || d.estado === 'pagada';
+    const valorPorCuota = d.precioAcordado / totalMeses;
+    const cuotasPagadas = isLiquidada
+      ? totalMeses
+      : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / valorPorCuota));
+
+    const formatDate = (fStr?: string) => {
+      if (!fStr) return '-';
+      if (!shortYear) return fStr;
+      const parts = fStr.split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+      }
+      return fStr;
+    };
+
+    if (d.cuotas && d.cuotas.length > 0) {
+      return d.cuotas
+        .map((cuota, idx) => {
+          const num = cuota.numero || idx + 1;
+          const fecha = formatDate(cuota.fechaVencimiento);
+          const pagada = num <= cuotasPagadas;
+          return `C${num}: ${fecha}${pagada ? ' (Pagada)' : ''}`;
+        })
+        .join(' | ');
+    }
+
+    const baseDate = d.fechaAdquisicion ? new Date(d.fechaAdquisicion) : new Date();
+    const diaCorte = Math.min(30, Math.max(1, d.diaCorte || 15));
+    const items: string[] = [];
+    for (let i = 1; i <= totalMeses; i++) {
+      const dueDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, diaCorte);
+      const fechaStr = dueDate.toISOString().slice(0, 10);
+      const pagada = i <= cuotasPagadas;
+      items.push(`C${i}: ${formatDate(fechaStr)}${pagada ? ' (Pagada)' : ''}`);
+    }
+    return items.join(' | ');
+  };
 
   const handleExportDebtsExcel = () => {
     if (!canExport) return;
@@ -105,12 +212,14 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Alumno',
       'Cédula',
       'Programa Educativo',
+      'Plazo / Cuotas',
+      'Fechas de Cuotas',
       'Fecha Adquisición',
       'Fecha Compromiso',
       'Días Mora',
-      'P. Nominal ($)',
-      'P. Acordado ($)',
-      'Pagado ($)',
+      'Precio Nominal ($)',
+      'Precio Acordado ($)',
+      'Total Pagado ($)',
       'Saldo Pendiente ($)',
       'Estado',
     ];
@@ -123,8 +232,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || '-',
         product?.nombre || d.productoId,
+        getModalidadCuotas(d, fin),
+        getFechasCuotasDetalle(d, fin),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || '-',
+        getFechaCompromisoEfectiva(d, fin),
         d.diasMora || 0,
         d.precioNominalAplicado.toFixed(2),
         d.precioAcordado.toFixed(2),
@@ -142,11 +253,13 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       'Alumno',
       'Cédula',
       'Programa',
+      'Plazo / Cuotas',
+      'Fechas de Cuotas',
       'Fecha Adq.',
       'Compromiso',
       'Mora',
-      'P. Acordado ($)',
-      'Pagado ($)',
+      'Precio Acordado ($)',
+      'Total Pagado ($)',
       'Saldo ($)',
       'Estado',
     ];
@@ -158,8 +271,10 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         client ? `${client.nombres} ${client.apellidos}` : d.clienteId,
         client?.cedula || '-',
         product?.nombre || d.productoId,
+        getModalidadCuotas(d, fin),
+        getFechasCuotasDetalle(d, fin),
         d.fechaAdquisicion,
-        d.fechaCompromisoPago || '-',
+        getFechaCompromisoEfectiva(d, fin),
         `${d.diasMora || 0} d`,
         d.precioAcordado.toFixed(2),
         (fin?.validPaymentsTotal || 0).toFixed(2),
@@ -167,7 +282,172 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
         d.estado,
       ];
     });
-    exportToPDF('Reporte de Cuentas por Cobrar (Deudas)', headers, rows, 'Listado oficial de cartera y saldos vigentes');
+    exportToPDF(
+      'Reporte de Cuentas por Cobrar (Deudas)',
+      headers,
+      rows,
+      'Listado oficial de cartera y saldos vigentes',
+    );
+  };
+
+  const handleExportPaymentsExcel = () => {
+    if (!canExport) return;
+    const headers = [
+      'Fecha',
+      'Registrado',
+      'Recibo',
+      'Cliente',
+      'Proyecto',
+      'Cuota / detalle',
+      'Medio',
+      'Referencia',
+      'Valor',
+      'Acumulado',
+    ];
+
+    let runningTotal = 0;
+    const rows = filteredPayments.map((p, idx) => {
+      const client = clients.find((c) => c.id === p.clienteId);
+      const debt = debts.find((d) => d.id === p.deudaId);
+      const product = products.find((pr) => pr.id === debt?.productoId);
+
+      const isAnulado = p.estadoRegistro === 'anulado';
+      const valorNum = isAnulado ? -Math.abs(p.monto) : p.monto;
+      runningTotal += valorNum;
+
+      const seqStr = String(idx + 1).padStart(4, '0');
+      const reciboCode = isAnulado ? `ANU-${seqStr}` : `REC-${seqStr}`;
+      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : '-';
+      const horaDisplay = p.createdAt
+        ? new Date(p.createdAt).toLocaleTimeString('es-EC', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '10:00';
+
+      const cuotaDetalle = isAnulado
+        ? p.observaciones
+          ? `Anula ${reciboCode} - ${p.observaciones}`
+          : 'Anula REC - monto equivocado'
+        : p.observaciones || 'Abono / Cuota';
+
+      const medioDisplay = p.metodo
+        ? p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)
+        : 'Transferencia';
+
+      return [
+        fechaDisplay,
+        horaDisplay,
+        reciboCode,
+        client ? `${client.nombres} ${client.apellidos}` : p.clienteId,
+        product?.nombre || 'Capacitación Académica',
+        cuotaDetalle,
+        medioDisplay,
+        p.numeroTransaccion || p.referencia || '—',
+        valorNum,
+        runningTotal,
+      ];
+    });
+
+    exportToCSV('Historial-cobros_Pichincha-4521_2026-11', headers, rows);
+  };
+
+  const handleExportPaymentsPDF = () => {
+    if (!canExport) return;
+    const headers = [
+      'Fecha',
+      'Registrado',
+      'Recibo',
+      'Cliente',
+      'Proyecto',
+      'Cuota / detalle',
+      'Medio',
+      'Referencia',
+      'Valor ($)',
+      'Acumulado ($)',
+    ];
+
+    let runningTotal = 0;
+    const rows = filteredPayments.map((p, idx) => {
+      const client = clients.find((c) => c.id === p.clienteId);
+      const debt = debts.find((d) => d.id === p.deudaId);
+      const product = products.find((pr) => pr.id === debt?.productoId);
+
+      const isAnulado = p.estadoRegistro === 'anulado';
+      const valorNum = isAnulado ? -Math.abs(p.monto) : p.monto;
+      runningTotal += valorNum;
+
+      const seqStr = String(idx + 1).padStart(4, '0');
+      const reciboCode = isAnulado ? `ANU-${seqStr}` : `REC-${seqStr}`;
+      const fechaDisplay = p.fechaPago ? p.fechaPago.slice(0, 10) : '-';
+      const horaDisplay = p.createdAt
+        ? new Date(p.createdAt).toLocaleTimeString('es-EC', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '10:00';
+
+      const cuotaDetalle = isAnulado
+        ? p.observaciones
+          ? `Anula ${reciboCode} - ${p.observaciones}`
+          : 'Anula REC - monto equivocado'
+        : p.observaciones || 'Abono / Cuota';
+
+      const medioDisplay = p.metodo
+        ? p.metodo.charAt(0).toUpperCase() + p.metodo.slice(1)
+        : 'Transferencia';
+
+      return [
+        fechaDisplay,
+        horaDisplay,
+        reciboCode,
+        client ? `${client.nombres} ${client.apellidos}` : p.clienteId,
+        product?.nombre || 'Capacitación Académica',
+        cuotaDetalle,
+        medioDisplay,
+        p.numeroTransaccion || p.referencia || '—',
+        valorNum,
+        runningTotal,
+      ];
+    });
+
+    exportToPDF(
+      'Historial de cobros · CMC Cobranzas',
+      headers,
+      rows,
+      `Periodo: ${new Date().toLocaleDateString('es-EC', { month: 'long', year: 'numeric' })} · Saldo según cobros registrados (no es el saldo bancario)`,
+    );
+  };
+
+  const handleSendWhatsAppReminder = (debt: Debt) => {
+    const client = clients.find((c) => c.id === debt.clienteId);
+    const product = products.find((p) => p.id === debt.productoId);
+    const fin = getDebtFinancials(debt.id);
+    const saldo = fin ? fin.saldoPendiente : debt.precioAcordado;
+
+    if (!client?.telefono) return;
+    const cleanPhone = client.telefono.replace(/\D/g, '');
+    const fullPhone = cleanPhone.startsWith('593')
+      ? cleanPhone
+      : `593${cleanPhone.replace(/^0/, '')}`;
+
+    const text = encodeURIComponent(
+      `Estimado(a) ${client.nombres} ${client.apellidos}, le saludamos cordialmente de CMC Cobranzas.\n\n` +
+        `Le recordamos que mantiene un saldo pendiente de $${saldo.toFixed(2)} correspondiente a su programa: "${product?.nombre || 'Formación Académica'}".\n\n` +
+        `Fecha de compromiso: ${debt.fechaCompromisoPago || 'Inmediata'}.\n` +
+        `Para reportar su transferencia o depósito, por favor adjunte su comprobante por este medio.\n\n` +
+        `Muchas gracias por su atención.`,
+    );
+
+    window.open(`https://wa.me/${fullPhone}?text=${text}`, '_blank');
+  };
+
+  const handlePrintPaymentReceipt = (payment: Payment) => {
+    const debt = debts.find((d) => d.id === payment.deudaId);
+    const client = clients.find((c) => c.id === payment.clienteId);
+    const product = products.find((p) => p.id === debt?.productoId);
+    const fin = debt ? getDebtFinancials(debt.id) : null;
+    printPaymentReceipt(payment, client, debt, product, fin?.saldoPendiente);
   };
 
   // Active Sub-Tab: "deudas" or "pagos"
@@ -767,8 +1047,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     setQuickClientError('');
 
     const cedula = quickClient.cedula.trim();
-    if (!/^\d{10}$/.test(cedula)) {
-      setQuickClientError('La cédula debe contener exactamente 10 dígitos numéricos.');
+    const cedulaVal = validateEcuadorianCedula(cedula);
+    if (!cedulaVal.isValid) {
+      setQuickClientError(cedulaVal.error || 'La cédula ingresada no es válida.');
       return;
     }
 
@@ -782,6 +1063,15 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
     if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,}$/.test(apellidos)) {
       setQuickClientError('Los apellidos solo deben contener letras (mínimo 2 caracteres).');
       return;
+    }
+
+    const telefono = quickClient.telefono.trim();
+    if (telefono) {
+      const phoneVal = validateEcuadorianPhone(telefono);
+      if (!phoneVal.isValid) {
+        setQuickClientError(phoneVal.error || 'Número de teléfono inválido.');
+        return;
+      }
     }
 
     const correo = quickClient.correo.trim();
@@ -1650,6 +1940,38 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                       {dMethod}
                                     </span>
                                   )}
+                                  {(() => {
+                                    const totalMeses = debt.plazoMeses || (debt.cuotas && debt.cuotas.length > 1 ? debt.cuotas.length : 1);
+                                    if (totalMeses > 1) {
+                                      const cuotaVal = debt.precioAcordado / totalMeses;
+                                      const totalAbonado = fin?.validPaymentsTotal || 0;
+                                      const cuotasPagadas = isPaid ? totalMeses : Math.min(totalMeses, Math.floor((totalAbonado + 0.01) / cuotaVal));
+
+                                      return (
+                                        <div className="flex flex-col gap-0.5 mt-1">
+                                          <span
+                                            className={`text-[10px] px-1.5 py-0.5 rounded font-bold border w-fit ${
+                                              isPaid
+                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                : cuotasPagadas > 0
+                                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                  : 'bg-sky-50 text-sky-800 border-sky-200'
+                                            }`}
+                                          >
+                                            {cuotasPagadas} de {totalMeses} cuotas pagadas
+                                          </span>
+                                          <span className="text-[9px] text-slate-500 font-mono font-medium">
+                                            {getFechasCuotasDetalle(debt, fin, true)}
+                                          </span>
+                                        </div>
+                                      );
+                                    }
+                                    return (
+                                      <span className="text-[10px] text-slate-400 block mt-1">
+                                        {isPaid ? 'Contado (Liquidado)' : 'Contado (Pendiente)'}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                               );
                             })()}
@@ -1755,6 +2077,18 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 >
                                   <CreditCard className="w-3.5 h-3.5" />
                                   <span>Pagar</span>
+                                </button>
+                              )}
+
+                              {/* Botón Cobrar por WhatsApp */}
+                              {!isPaid && debt.estado !== 'anulada' && client?.telefono && (
+                                <button
+                                  onClick={() => handleSendWhatsAppReminder(debt)}
+                                  className="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer"
+                                  title="Enviar recordatorio de cobro formal por WhatsApp"
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <span className="hidden xl:inline">WhatsApp</span>
                                 </button>
                               )}
 
@@ -1893,6 +2227,30 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                 className="w-44"
               />
 
+              {canExport && (
+                <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={handleExportPaymentsExcel}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-800 hover:bg-white hover:shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Exportar historial de cobros a formato Excel (.xlsx)"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Excel</span>
+                  </button>
+                  <div className="h-3.5 w-px bg-slate-200" />
+                  <button
+                    type="button"
+                    onClick={handleExportPaymentsPDF}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Exportar historial de cobros a documento PDF oficial"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-slate-500" />
+                    <span>PDF</span>
+                  </button>
+                </div>
+              )}
+
               {canPay && (
                 <button
                   onClick={handleOpenTopLevelPayModal}
@@ -2024,6 +2382,16 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5">
+                              {!isAnulado && (
+                                <button
+                                  onClick={() => handlePrintPaymentReceipt(p)}
+                                  className="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                                  title="Generar e imprimir recibo oficial de este abono"
+                                >
+                                  <Printer className="w-3.5 h-3.5" />
+                                  <span>Recibo</span>
+                                </button>
+                              )}
                               {onViewVoucher && (
                                 <button
                                   onClick={() => onViewVoucher(p)}
@@ -3624,15 +3992,26 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                   </span>
                                 </td>
                                 <td className="p-2.5 text-right whitespace-nowrap">
-                                  {onViewVoucher && (
-                                    <button
-                                      onClick={() => onViewVoucher(p)}
-                                      className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-800"
-                                      title="Ver comprobante adjunto"
-                                    >
-                                      <Eye className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
+                                  <div className="flex items-center justify-end gap-1">
+                                    {!isAnulado && (
+                                      <button
+                                        onClick={() => handlePrintPaymentReceipt(p)}
+                                        className="p-1 hover:bg-sky-100 rounded text-sky-600 hover:text-sky-800 transition-colors"
+                                        title="Generar e imprimir recibo oficial de este abono"
+                                      >
+                                        <Printer className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                    {onViewVoucher && (
+                                      <button
+                                        onClick={() => onViewVoucher(p)}
+                                        className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-800"
+                                        title="Ver comprobante adjunto"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             );
