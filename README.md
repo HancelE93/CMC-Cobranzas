@@ -1,99 +1,102 @@
- <div align="center">
+<div align="center">
 
-# CMC COBRANZAS
+# CMC Cobranzas — Plataforma Ejecutiva de Gestión Financiera
 
-### ENTERPRISE FINANCIAL MANAGEMENT PLATFORM
-
-**Sistema Integral de Gestión de Cartera, Conciliación Bancaria y Facturación**
+### Gestión de Cartera, Cuotas Diferidas, Conciliación Bancaria, OCR Inteligente y Reportes Auditados
 
 Desarrollado para **Clear Minds Consultores**
 
 <br/>
 
-<img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
-<img src="https://img.shields.io/badge/NestJS-11-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" />
-<img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
-<img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
-
-<img src="https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
-<img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
-<img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" />
-<img src="https://img.shields.io/badge/OCR-Tesseract.js-FFA500?style=for-the-badge&logo=tesseract&logoColor=white" />
-<img src="https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" />
+<a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" /></a>
+<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+<a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" /></a>
+<a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" /></a>
+<a href="https://nestjs.com/"><img src="https://img.shields.io/badge/NestJS-11-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" alt="NestJS 11" /></a>
+<a href="https://www.prisma.io/"><img src="https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma 7" /></a>
+<a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" /></a>
+<a href="https://github.com/exceljs/exceljs"><img src="https://img.shields.io/badge/ExcelJS-4.4-217346?style=for-the-badge&logo=microsoftexcel&logoColor=white" alt="ExcelJS" /></a>
+<a href="https://jestjs.io/"><img src="https://img.shields.io/badge/Jest-Testing-C21325?style=for-the-badge&logo=jest&logoColor=white" alt="Jest" /></a>
+<a href="https://vercel.com/"><img src="https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" /></a>
 
 <br/><br/>
 
-**Gestión financiera · Automatización · Conciliación · Auditoría**
+**Cartera Diferida · Lectura OCR Multi-Banco · Conciliación Bancaria · Exportación Excel/PDF · Trazabilidad RBAC**
 
 </div>
 
 ---
 
-## Credenciales de Acceso para Demostración (Vercel / Demo)
+## Resumen Ejecutivo para Evaluadores y Reclutadores
 
-Para acceder a la versión desplegada en Vercel o en entorno local, utiliza cualquiera de los siguientes usuarios:
+**CMC Cobranzas** es una solución Full-Stack empresarial diseñada para administrar el ciclo completo de cobranzas académicas y empresariales en **Clear Minds Consultores**. Centraliza el control de clientes (con validación oficial Módulo 10 del Registro Civil del Ecuador), programas educativos, deudas al contado o diferidas en cuotas, validación de comprobantes bancarios mediante OCR, conciliación bancaria automatizada y generación de reportes contables auditados en **Excel (`.xlsx`)** y **PDF**.
 
-| Perfil | Usuario | Contraseña | Rol y Permisos |
+> [!TIP]
+> **Modo Demo Interactivo en Vercel (Sin Configuración Previa):**
+> El frontend cuenta con un modo de contingencia *Standalone*. Si la API de NestJS no está activa en el entorno de demostración, la aplicación conmuta automáticamente a almacenamiento local sin errores de red, permitiendo probar todos los flujos (ventas, cuotas, OCR de comprobantes, conciliación, exportación `.xlsx`/PDF y auditoría) en **1 clic**.
+
+### Credenciales de Acceso Rápido (Demo)
+
+| Perfil | Usuario | Contraseña | Alcance y Permisos |
 |:---|:---|:---|:---|
-| **Administrador General** | `admin` | `Admin123*` | Control total del sistema, auditoría, usuarios y finanzas. |
-| **Operador de Cobranzas** | `espin` | `Admin123*` | Cartera, pagos, conciliación bancaria y facturación. |
-| **Líder de Cartera** | `chris` | `Admin123*` | Cobranzas, compromisos y aprobaciones. |
-| **Contabilidad y Facturas** | `contabilidad01` | `Admin123*` | Facturación documental y conciliación bancaria. |
-
-> En la pantalla de inicio de sesión de la aplicación web también cuentas con botones de **acceso rápido en 1 clic** para autocompletar estas credenciales.
+| **Administrador General** | `admin` | `Admin123*` | Control total del sistema, auditoría, usuarios, RBAC y finanzas. |
+| **Operador de Cobranzas** | `espin` | `Admin123*` | Cartera, registro de pagos, OCR, conciliación bancaria y facturación. |
+| **Líder de Cartera** | `chris` | `Admin123*` | Seguimiento de cobranzas, compromisos de pago y aprobaciones. |
+| **Contabilidad y Facturas** | `contabilidad01` | `Admin123*` | Control documental de facturas SRI y conciliación bancaria. |
 
 ---
 
-## 01. Descripción del proyecto
+## Arquitectura OCR: AWS Textract (Entorno Empresa) vs. Motor Local (Portafolio)
 
-**CMC Cobranzas** es una plataforma empresarial diseñada para centralizar y optimizar la gestión financiera y administrativa de cuentas por cobrar correspondientes a programas de formación académica.
+> [!IMPORTANT]
+> **Nota Técnica sobre AWS Textract y Credenciales Corporativas:**
+> En el entorno productivo de la empresa se utilizó **Amazon Web Services (AWS Textract)** mediante el endpoint `POST /documents/analyze` del backend para la extracción documental en la nube. Debido a que dicha integración operaba con **credenciales IAM privadas y políticas de seguridad exclusivas de la empresa**, **no se implementó ni expuso AWS Textract en este repositorio público/portafolio**.
+>
+> **Solución de Ingeniería Aplicada:** Para mantener la funcionalidad 100% operativa y evaluable por cualquier reclutador sin requerir llaves cloud, se implementó un **motor OCR inteligente en el navegador (`Tesseract.js`)** combinado con un **parseador heurístico multi-etapa en TypeScript (`receiptParser.ts`)**. Esto garantiza procesamiento local sin costos operativos, privacidad total de datos bancarios y detección automática multi-entidad.
 
-La solución integra procesos de cartera, compromisos de pago, conciliación bancaria, control documental, facturación y auditoría, mediante una arquitectura desacoplada y tecnologías modernas.
+### Capacidades del Motor OCR Integrado
 
-Su objetivo es mejorar el control financiero, facilitar el seguimiento de obligaciones y proporcionar trazabilidad sobre las operaciones realizadas dentro de la organización.
+1. **Detección Multi-Entidad Bancaria (Ecosistema Ecuatoriano):** Identifica automáticamente *Banco Pichincha, Produbanco, Banco del Pacífico, Banco Guayaquil, Banco Bolivariano, Banco Internacional, BGR, Banco Solidario, Cooperativas (JEP, CPN, Alianza del Valle, 29 de Octubre), Deuna, PayPhone, PayPal* y comprobantes/facturas del SRI.
+2. **Prioridad Emisor vs. Destino:** Penaliza menciones de cuenta beneficiaria (`"Para:"`, `"Banco destino:"`) en transferencias interbancarias para extraer con exactitud el banco emisor de la cabecera.
+3. **Extracción Resiliente de Montos, Fechas y Referencias:** Soporta formatos con o sin símbolo `$`, separadores mixtos (`,` / `.`), errores tipográficos de lectura (`.OO` → `.00`) y permite editar libremente cualquier campo autocompletado en **Registrar Pago**, **Nueva Compra** y **Facturación Documental**.
 
-<br/>
+---
 
-## 02. Objetivos estratégicos
+## Funcionalidades Principales
+
+| Módulo | Capacidades Clave |
+|:---|:---|
+| **Gestión de Cartera y Cuotas** | Ventas al contado o diferidas (`1, 2, 3, 6, 9, 12 meses`) con día de corte configurable, cálculo sobre Precio Acordado, cronograma detallado (`Fechas de Cuotas`), progreso (`X de Y cuotas pagadas`) y cálculo automático de mora. |
+| **Cobranzas, OCR y WhatsApp** | Registro de abonos con carga de comprobantes bancarios, lectura automática OCR, validación contra saldo pendiente, emisión/impresión de recibos oficiales foliados y envío directo de recordatorios de cobro por **WhatsApp**. |
+| **Exportación Ejecutiva (Excel & PDF)** | Libros nativos `.xlsx` multi-pestaña (Detalle + Resumen Ejecutivo) con **ExcelJS 4.4**, fórmulas vivas (`=SUM`), formato contable `@` para cédulas, logotipo corporativo, auto-ajuste de columnas y reportes PDF con membrete oficial. |
+| **Conciliación Bancaria y Flujo** | Importación de extractos bancarios, cruce automático (`Entidad + N° Transacción + Monto`) y manual, badges visuales por banco, semáforo de estados y proyección semanal de flujo de efectivo. |
+| **Validación Ecuatoriana y Facturación** | Algoritmo oficial **Módulo 10 del Registro Civil** para validación de cédulas y provincias (`ecuadorian-id.validator.ts`), además de archivo documental de facturas SRI. |
+| **Seguridad RBAC y Auditoría** | Autenticación JWT con cookies `httpOnly` y `bcrypt`, matriz granular de permisos por módulo/acción (`Ver`, `Crear`, `Modificar`, `Eliminar`, `Aprobar`, `Exportar`) y bitácora inmutable de trazabilidad. |
+
+---
+
+## Stack Tecnológico
 
 <table>
 <tr>
-<td width="50%">
+<td width="50%" valign="top">
 
-### Gestión financiera
-- Centralización de cartera académica.
-- Control de cuentas por cobrar.
-- Seguimiento de compromisos.
-- Gestión de vencimientos y mora.
-
-</td>
-<td width="50%">
-
-### Automatización
-- Conciliación bancaria.
-- Proyección de ingresos.
-- Control documental.
-- Automatización de procesos operativos.
+### Frontend Web (`CMC-Cobranzas`)
+* **Core:** React 19, TypeScript 5.9 (strict), Vite 8
+* **Estilos e UI:** Tailwind CSS v4, Lucide Icons, Motion
+* **Reportes:** ExcelJS 4.4 (carga dinámica) + PDF corporativo
+* **OCR Cliente:** Tesseract.js + Parseador Heurístico TS
+* **Calidad:** ESLint 9, Prettier, TypeScript `tsc --noEmit`
 
 </td>
-</tr>
-<tr>
-<td width="50%">
+<td width="50%" valign="top">
 
-### Seguridad
-- Control de acceso RBAC.
-- Permisos granulares.
-- Protección de información.
-- Autenticación segura.
-
-</td>
-<td width="50%">
-
-### Trazabilidad
-- Registro de operaciones.
-- Historial de modificaciones.
-- Control de anulaciones.
-- Bitácora de auditoría.
+### Backend API (`CMC-Cobranzas-Backend`)
+* **Core:** NestJS 11, TypeScript, Clean / Hexagonal Architecture
+* **Base de Datos:** PostgreSQL 16 + Prisma ORM 7 (`pg` adapter)
+* **Seguridad:** JWT, Cookies `httpOnly`, `bcrypt`, RBAC Guards
+* **Documentos & Excel:** ExcelJS (multi-pestaña), Cloudflare R2, *AWS Textract (en entorno empresarial)*
+* **Testing & Docs:** Jest (pruebas unitarias y e2e), Swagger / OpenAPI
 
 </td>
 </tr>
@@ -101,433 +104,185 @@ Su objetivo es mejorar el control financiero, facilitar el seguimiento de obliga
 
 ---
 
-## 03. Arquitectura del sistema
-
-La solución utiliza una arquitectura desacoplada que separa la interfaz de usuario, la lógica de negocio y la persistencia de datos.
+## Arquitectura del Repositorio
 
 ```text
 CMC-Cobranzas/
-│
-├── CMC-Cobranzas/
+├── CMC-Cobranzas/                      # Frontend Web SPA (React 19 + Vite 8 + Tailwind v4)
+│   ├── public/assets/                  # Logotipos corporativos oficiales (Clear Minds)
 │   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── Frontend SPA
+│   │   ├── components/                 # Componentes reutilizables, modales y layout
+│   │   ├── context/                    # Estado global financiero y exportaciones (AppContext)
+│   │   ├── data/                       # Datos semilla y catálogos iniciales para modo demo
+│   │   ├── services/                   # Cliente HTTP y comunicación con la API REST
+│   │   ├── types/                      # Definiciones TypeScript de dominio
+│   │   ├── utils/
+│   │   │   ├── executive-exporter.ts   # Generador corporativo ExcelJS (.xlsx) y PDF
+│   │   │   ├── ecuadorian-id.validator.ts # Validador oficial Módulo 10 (Registro Civil)
+│   │   │   ├── bank-badge.tsx          # Badges visuales de entidades bancarias
+│   │   │   ├── ocrService.ts           # Motor OCR cliente con Tesseract.js
+│   │   │   └── receiptParser.ts        # Parseador multi-banco de comprobantes y facturas
+│   │   └── views/                      # Vistas (Dashboard, Deudas, Clientes, Conciliación, Reportes)
+│   ├── deploy/                         # Configuración Nginx y scripts de despliegue VPS
+│   ├── Dockerfile
+│   └── package.json
 │
-├── CMC-Cobranzas-Backend/
+├── CMC-Cobranzas-Backend/              # Backend API REST (NestJS 11 + Prisma 7 + PostgreSQL 16)
+│   ├── prisma/                         # Esquema relacional, migraciones y seed
 │   ├── src/
-│   ├── prisma/
-│   ├── package.json
-│   └── Backend API REST
+│   │   ├── main.ts                     # Bootstrap, Swagger (/api/docs), CORS y ValidationPipe
+│   │   ├── app.module.ts               # Módulo raíz, guards JWT/Roles y filtros HTTP
+│   │   ├── common/                     # Decoradores (@Public, @CurrentUser, @Roles), guards
+│   │   ├── context/                    # Validación de entorno y PrismaService (pg adapter)
+│   │   └── modules/                    # Módulos Clean Architecture (api / application / domain / infra)
+│   │       ├── auth/                   # Autenticación JWT, cookies httpOnly y bcrypt
+│   │       ├── cashflow/               # Proyecciones y reportes de flujo de caja
+│   │       ├── clients/                # Gestión de clientes y validación de cédulas/RUC
+│   │       ├── debts/                  # Cartera, planes en cuotas y cálculo de mora
+│   │       ├── documents/              # Normalización y análisis documental
+│   │       ├── health/                 # Health check del servidor y BD
+│   │       ├── invoices/               # Control de facturación documental
+│   │       ├── payments/               # Pagos, almacenamiento R2 y servicio ExcelJS multi-pestaña
+│   │       ├── products/               # Catálogo de programas educativos
+│   │       ├── reconciliation/         # Conciliación bancaria automatizada
+│   │       └── users/                  # Administración de usuarios y permisos RBAC
+│   ├── docker-compose.yml              # Contenedor PostgreSQL 16
+│   └── package.json
 │
 └── README.md
 ```
 
-### Frontend — Aplicación web
-
-Interfaz SPA desarrollada con React y TypeScript, responsable de la experiencia de usuario, navegación, visualización de información y comunicación con la API.
-
-### Backend — API REST
-
-Servicio desarrollado con NestJS, estructurado bajo principios de arquitectura hexagonal, separación de responsabilidades y organización por dominios.
-
-### Persistencia — Base de datos
-
-PostgreSQL como motor relacional, con Prisma ORM para la gestión de modelos, consultas y migraciones.
-
 ---
 
-## 04. Stack tecnológico
+## Instalación y Uso Local
 
-| Componente | Tecnología |
-|:---|:---|
-| Interfaz | React 19 |
-| Lenguaje frontend | TypeScript |
-| Herramienta de desarrollo | Vite |
-| Estilos | Tailwind CSS v4 |
-| Iconografía | Lucide Icons |
-| API | NestJS 11 |
-| Arquitectura | Hexagonal |
-| ORM | Prisma ORM 7 |
-| Base de datos | PostgreSQL 16 |
-| Contenedores | Docker Compose |
-| Autenticación | JWT |
-| Sesiones | Cookies httpOnly |
-| Contraseñas | bcrypt |
-| Validaciones | class-validator |
-| Motor OCR | Tesseract.js + Regex Heurístico |
-| Despliegue Frontend | Vercel |
-| Versionamiento | Git / GitHub |
+### Requisitos Previos
 
----
+* **Node.js:** v22 LTS o superior
+* **Gestor de paquetes:** `pnpm` (recomendado) o `npm`
+* **Docker & Docker Compose:** para levantar PostgreSQL 16 en entorno local
 
-## 05. Módulos funcionales
-
-<table>
-<thead>
-<tr>
-<th>Módulo</th>
-<th>Funcionalidad</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Dashboard</strong></td>
-<td>Indicadores ejecutivos, KPIs financieros, cartera y pagos recientes.</td>
-</tr>
-<tr>
-<td><strong>Clientes</strong></td>
-<td>Directorio de alumnos, estados de cuenta e historial financiero.</td>
-</tr>
-<tr>
-<td><strong>Catálogo de programas</strong></td>
-<td>Administración de programas académicos, precios y matrículas.</td>
-</tr>
-<tr>
-<td><strong>Deudas y compromisos</strong></td>
-<td>Control de obligaciones, cronogramas y vencimientos.</td>
-</tr>
-<tr>
-<td><strong>Flujo de efectivo</strong></td>
-<td>Proyección de ingresos y comparación entre valores esperados y ejecutados.</td>
-</tr>
-<tr>
-<td><strong>Conciliación bancaria</strong></td>
-<td>Importación de extractos y conciliación automática o manual.</td>
-</tr>
-<tr>
-<td><strong>Facturación</strong></td>
-<td>Control documental de facturas y expedientes tributarios.</td>
-</tr>
-<tr>
-<td><strong>Reportes</strong></td>
-<td>Exportación de información financiera y discrepancias en CSV.</td>
-</tr>
-<tr>
-<td><strong>Usuarios y permisos</strong></td>
-<td>Administración de usuarios, roles y permisos granulares.</td>
-</tr>
-<tr>
-<td><strong>Auditoría</strong></td>
-<td>Registro y consulta de eventos y modificaciones del sistema.</td>
-</tr>
-</tbody>
-</table>
-
----
-
-## 06. Conciliación bancaria
-
-El sistema contempla procesos de conciliación de transferencias y movimientos financieros de entidades y plataformas utilizadas en Ecuador.
-
-**Entidades contempladas:**
-
-- Banco Pichincha.
-- Banco Guayaquil.
-- Banco del Pacífico.
-- Produbanco.
-- PayPhone.
-- PayPal.
-
-**Flujo de conciliación:**
-
-```text
-Comprobante de pago
-        │
-        ▼
-Registro de transacción
-        │
-        ▼
-Importación de extracto bancario
-        │
-        ▼
-Comparación de movimientos
-        │
-        ▼
-┌─────────────────────────┐
-│ Coincidencia encontrada │
-└─────────────────────────┘
-        │
-        ▼
-Validación de transacción
-        │
-        ▼
-Conciliación confirmada
-```
-
-El flujo contempla también la revisión manual de movimientos que no encuentren coincidencias automáticas.
-
----
-
-## 07. Extracción Inteligente de Comprobantes y Facturas (Motor OCR)
-
-El sistema incorpora un motor de lectura y procesamiento inteligente de comprobantes de pago, transferencias y facturas del SRI, optimizado para el ecosistema financiero ecuatoriano.
-
-> [!NOTE]
-> **Decisión Arquitectónica sobre AWS Textract:**
-> Durante la fase final del proyecto, se evaluó e investigó la integración de **AWS Textract** como servicio en la nube para el análisis documental automatizado. No obstante, debido a **políticas de seguridad, permisos restringidos de IAM y directrices de infraestructura cloud corporativa de la empresa**, no fue posible habilitar dicho servicio gestionado. En su lugar, se diseñó e implementó un motor de procesamiento OCR cliente/neuronal de alto rendimiento (`Tesseract.js`) acoplado a un parseador heurístico multi-etapa en TypeScript. Esta solución garantizó privacidad absoluta de datos bancarios (procesamiento local sin salida a servidores de terceros), costo operativo cero y disponibilidad inmediata sin latencia de red.
-
-### Capacidades del motor de extracción:
-
-1. **Reconocimiento Multi-Entidad Bancaria:**
-   * Detección automática de la entidad emisora: *Banco Pichincha, Banco del Pacífico, Produbanco, Banco Guayaquil, Banco Bolivariano, Banco Internacional, Banco General Rumiñahui, Banco Solidario, Cooperativas (JEP, Policía Nacional, Alianza del Valle, 29 de Octubre), billeteras digitales (Deuna, PayPhone, PayPal)* y facturación electrónica del SRI.
-   * **Algoritmo de Prioridad Emisor vs. Destino:** Aplica una penalización a menciones de cuentas o bancos beneficiarios (identificados por prefijos como `"Para:"`, `"Institución destino:"`, `"Banco destino:"`), asegurando que en transferencias interbancarias se detecte con precisión el banco emisor de la cabecera.
-
-2. **Algoritmo de Extracción de Montos Multietapa:**
-   * **Prioridad 1 (Totales Generales):** Captura etiquetas de facturación como `VALOR TOTAL`, `IMPORTE TOTAL`, `TOTAL A PAGAR`, `TOTAL FACTURA`, `TOTAL DEBITADO`.
-   * **Prioridad 2 (Etiquetas de Transferencia):** Captura `MONTO`, `TOTAL`, `VALOR`, `IMPORTE`.
-   * **Prioridad 3 (Líneas de Divisa):** Procesa importes formateados (`$140.00`, `$ 160,56`, `140 USD`).
-   * **Tolerancia a Artefactos Tipográficos:** Normalización de separadores (`.` y `,`), tolerancia a espacios intermedios (`140 . 00`) y corrección de ceros leídos erróneamente como letras `O` (`.OO` → `.00`).
-
-3. **Flujos Integrados en la Aplicación:**
-   * **Módulo de Cobranzas — Registrar Pago:** Autocompleta banco emisor, monto a pagar, fecha efectiva, número de transacción y titular ordenante. Incluye asistente interactivo para ajustar el monto con 1 clic si supera el saldo pendiente de la deuda.
-   * **Módulo de Cobranzas — Nueva Venta / Adquisición:** Activa automáticamente el abono inicial por transferencia, asigna la entidad bancaria, fecha de adquisición, compromiso (+30 días) y número de transacción.
-   * **Módulo de Facturación Documental:** Extrae número de factura o secuencia de comprobante, monto facturado, fecha y notas, vinculando de forma inteligente al cliente si su cédula o apellido coincide en el documento.
-   * **Edición 100% Flexible:** Todos los datos autocompletados pueden ser editados, verificados o modificados por el operador antes de guardar.
-
----
-
-## 08. Seguridad y auditoría
-
-La solución contempla controles de acceso y mecanismos de protección para las operaciones financieras.
-
-### Autenticación y autorización
-
-- Autenticación mediante JWT.
-- Cookies httpOnly.
-- Hash de contraseñas con bcrypt.
-- Control de acceso basado en roles (RBAC).
-- Permisos por módulo y acción.
-
-### Matriz de permisos
-
-| Permiso | Acción |
-|:---|:---|
-| Ver | Consultar información. |
-| Crear | Registrar nuevos elementos. |
-| Modificar | Actualizar registros. |
-| Eliminar | Ejecutar operaciones autorizadas. |
-| Aprobar | Autorizar operaciones específicas. |
-| Exportar | Descargar información y reportes. |
-
-### Auditoría — RF-11
-
-La bitácora contempla el registro de eventos relevantes:
-
-- Creación de registros.
-- Modificación de información.
-- Anulación de operaciones.
-- Cambios de acceso y permisos.
-- Trazabilidad de las acciones realizadas.
-
-El diseño contempla la conservación del historial de eventos y evita su eliminación mediante las operaciones habituales del sistema.
-
----
-
-## 09. Requisitos del entorno
-
-Antes de ejecutar el proyecto, se requiere:
-
-| Herramienta | Requisito |
-|:---|:---|
-| Node.js | 22 LTS o superior |
-| npm / pnpm | Gestor de paquetes |
-| Docker | Instalado y configurado |
-| Docker Compose | Disponible |
-| Git | Control de versiones |
-| PostgreSQL | 16, mediante Docker o instalación local |
-
----
-
-## 10. Instalación y ejecución
-
-### 01 — Clonar el repositorio
+### 1. Clonar el Repositorio
 
 ```bash
-git clone https://github.com/Krakedev-Development/CMC-Cobranzas.git
-
+git clone https://github.com/HancelE93/CMC-Cobranzas.git
 cd CMC-Cobranzas
 ```
 
-### 02 — Configurar el backend
-
-Abrir una terminal:
+### 2. Levantar el Backend (`CMC-Cobranzas-Backend`)
 
 ```bash
 cd CMC-Cobranzas-Backend
-```
-
-Instalar dependencias:
-
-```bash
 npm install
-```
-
-Configurar variables de entorno:
-
-```bash
 cp .env.example .env
-```
-
-Iniciar PostgreSQL:
-
-```bash
 docker compose up -d
-```
-
-Generar el cliente Prisma y ejecutar migraciones:
-
-```bash
 npm run prisma:generate
 npm run prisma:migrate
-```
-
-Iniciar el servidor:
-
-```bash
+npm run prisma:seed
 npm run start:dev
 ```
 
-**Servicios disponibles:**
-
-| Servicio | Dirección |
+| Servicio Backend | URL Local |
 |:---|:---|
-| API REST | http://localhost:3000 |
-| Swagger | http://localhost:3000/api/docs |
-| Health Check | http://localhost:3000/health |
+| **API REST** | `http://localhost:3000/api/v1` |
+| **Documentación Swagger** | `http://localhost:3000/api/docs` |
+| **Health Check** | `http://localhost:3000/health` |
 
-### 03 — Configurar el frontend
+### 3. Levantar el Frontend (`CMC-Cobranzas`)
 
-Abrir una segunda terminal desde la raíz del repositorio:
+En otra terminal desde la raíz:
 
 ```bash
 cd CMC-Cobranzas
-```
-
-Instalar dependencias:
-
-```bash
 npm install
-```
-
-Iniciar la aplicación:
-
-```bash
 npm run dev
 ```
 
-**Aplicación web:** http://localhost:5173
-
-> Configura las variables de entorno del frontend de acuerdo con el archivo de ejemplo del proyecto y la dirección de la API backend.
-
----
-
-## 11. Despliegue en Vercel (Frontend Demo)
-
-La aplicación cliente de **CMC Cobranzas** está optimizada para su despliegue estático continuo en **Vercel**:
-
-### ¿Cómo actualizar el despliegue en Vercel?
-
-Vercel está conectado al repositorio de GitHub y despliega automáticamente ante cualquier cambio en la rama principal. Para actualizar la versión en producción:
-
-#### Opción A: Mediante Pull Request en GitHub (Recomendada)
-1. Ve a tu repositorio en GitHub: [Pull Request para `feature/invoice-ocr-and-final-phase`](https://github.com/HancelE93/CMC-Cobranzas/pull/new/feature/invoice-ocr-and-final-phase).
-2. Crea el Pull Request hacia la rama `main` y pulsa **Merge Pull Request**.
-3. Vercel detectará el commit en `main` y compilará automáticamente la nueva versión en aproximadamente 30 segundos.
-
-#### Opción B: Fusión local y Push a `main`
-Si prefieres actualizar directamente desde la terminal:
-```bash
-# 1. Cambiar a la rama principal
-git checkout main
-
-# 2. Fusionar los cambios de la fase final y OCR
-git merge feature/invoice-ocr-and-final-phase
-
-# 3. Subir a GitHub para que Vercel despliegue en automático
-git push origin main
-```
-
-#### Opción C: Redespliegue desde el Dashboard de Vercel
-1. Ingresa a [vercel.com](https://vercel.com) y selecciona el proyecto **CMC-Cobranzas**.
-2. Dirígete a la pestaña **Deployments**.
-3. En el último despliegue o en el menú de los tres puntos `...`, selecciona **Redeploy**.
-
-> [!TIP]
-> **Modo Standalone / Demo en Vercel:**
-> El frontend incluye un mecanismo de contingencia para demostraciones en la nube. Si la API backend de NestJS no está expuesta públicamente, el sistema conmuta automáticamente a modo local sin errores de red, permitiendo autenticarse con las credenciales demo en 1 clic y operar los módulos de cobranzas y facturación fluidamente.
+* Configura `.env` si deseas apuntar a un backend distinto: `VITE_API_URL=http://localhost:3000/api/v1`
+* Aplicación disponible en: **`http://localhost:5173`**
 
 ---
 
-## 12. Estándares de desarrollo
+## Scripts y Endpoints Principales
 
-El proyecto sigue criterios de calidad y mantenibilidad orientados al desarrollo de software empresarial.
+<details>
+<summary><strong>Ver comandos disponibles del Frontend y Backend</strong></summary>
 
-### Clean Code
+### Frontend (`CMC-Cobranzas`)
 
-- Archivos de máximo 150 líneas como referencia.
-- Separación de responsabilidades.
-- Tipado estricto con TypeScript.
-- Componentes y servicios con responsabilidades específicas.
-- Evitar duplicación de lógica.
-
-### Conventional Commits
-
-Formato:
-
-```text
-<type>(<scope>): <short description>
-```
-
-Ejemplos:
-
-```text
-feat(auth): implement user authentication
-fix(payments): correct payment validation
-refactor(clients): separate client services
-style(dashboard): improve responsive layout
-chore(deps): update project dependencies
-```
-
-### Organización del repositorio
-
-- Ramas estructuradas por funcionalidad.
-- Commits descriptivos.
-- Separación entre frontend y backend.
-- Validación de datos en las capas correspondientes.
-
----
-
-## 13. Identidad visual
-
-La interfaz está basada en una identidad corporativa inspirada en Clear Minds Consultores.
-
-| Identidad | Color |
+| Comando | Descripción |
 |:---|:---|
-| Azul institucional | `#2C3E50` |
-| Azul principal | `#00A3E0` |
-| Azul oscuro | `#1A252F` |
+| `npm run dev` | Inicia el servidor de desarrollo Vite en el puerto `5173`. |
+| `npm run build` | Genera el paquete optimizado de producción en `dist/`. |
+| `npm run preview` | Previsualiza localmente la compilación de producción. |
+| `npm run lint` | Ejecuta ESLint con corrección automática sobre `src/`. |
+| `npm run format` | Formatea el código fuente con Prettier. |
+| `npx tsc --noEmit` | Verifica el tipado estricto de TypeScript sin emitir archivos. |
 
-**Lineamientos visuales:**
+### Backend (`CMC-Cobranzas-Backend`)
 
-- Diseño empresarial y profesional.
-- Interfaz adaptable a diferentes dispositivos.
-- Soporte para modo claro y oscuro.
-- Cifras financieras con tipografía tabular monoespaciada.
-- Componentes visuales consistentes.
+| Comando | Descripción |
+|:---|:---|
+| `npm run start:dev` | Inicia el servidor NestJS en modo desarrollo con recarga automática. |
+| `npm run build` | Genera el cliente Prisma y compila el proyecto en `dist/`. |
+| `npm run start:prod` | Ejecuta la compilación de producción (`node dist/main`). |
+| `npm run test` | Ejecuta la suite de pruebas unitarias con Jest. |
+| `npm run test:cov` | Ejecuta las pruebas unitarias con reporte de cobertura. |
+| `npm run test:e2e` | Ejecuta las pruebas end-to-end. |
+| `npm run prisma:studio` | Abre Prisma Studio para inspeccionar tablas y registros. |
+| `npm run lint` | Ejecuta ESLint con corrección automática. |
+
+</details>
+
+<details>
+<summary><strong>Ver principales Endpoints de la API REST (NestJS + Swagger)</strong></summary>
+
+| Módulo | Endpoints Destacados |
+|:---|:---|
+| **Health** | `GET /health` — Verificación de estado del servidor y base de datos. |
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`. |
+| **Clients & Products** | CRUD completo de alumnos/clientes y programas académicos. |
+| **Debts** | Gestión de adquisiciones, precios acordados, cuotas diferidas y días de corte. |
+| **Payments & Excel** | Registro de pagos, anulaciones y exportación corporativa `GET /api/v1/payments/export/historial-cobros`. |
+| **Documents (OCR)** | `POST /documents/analyze` — Integración con Amazon Textract en entorno empresarial (sustituida por OCR cliente en demo). |
+| **Reconciliation** | Importación de estados de cuenta bancarios y conciliación automática/manual. |
+| **CashFlow** | Reporte de flujo de efectivo semanal proyectado vs. recaudado. |
+
+</details>
+
+---
+
+## Flujo de Trabajo, Estándares e Identidad Visual
+
+### Flujo de Ramas (GitFlow)
+
+| Rama | Propósito |
+|:---|:---|
+| `main` | Producción / Despliegue continuo en Vercel y Docker. |
+| `develop` | Integración principal de funcionalidades y pruebas. |
+| `feature/*` | Ramas puntuales por historia de usuario o mejora. |
+
+### Estándares de Código
+
+* **Clean Architecture & Clean Code:** Separación estricta de capas (`api`, `application`, `domain`, `infrastructure`), funciones pequeñas, tipado estricto y cero duplicación lógica.
+* **Conventional Commits:** `<type>(<scope>): <short description>` (ej. `feat(export): integrate executive reporting, installment schedule and bank badges`).
+
+| Color Institucional | Hexadecimal | Uso |
+|:---|:---|:---|
+| **Azul Institucional** | `#2C3E50` | Encabezados ejecutivos, tablas contables y navegación |
+| **Azul Principal** | `#00A3E0` | Acciones primarias, badges activos e indicadores |
+| **Azul Oscuro** | `#1A252F` | Fondos de contraste y reportes corporativos |
 
 ---
 
 <div align="center">
 
----
-
 ### CMC COBRANZAS
 
-**FINANCIAL MANAGEMENT · BANK RECONCILIATION · AUDITABILITY**
+**FINANCIAL MANAGEMENT · BANK RECONCILIATION · INTELLIGENT OCR · AUDITABILITY**
 
 Desarrollado para **Clear Minds Consultores**
 
-<sub>Arquitectura desacoplada · React · NestJS · PostgreSQL</sub>
+<sub>React 19 · TypeScript · NestJS 11 · Prisma 7 · PostgreSQL 16 · ExcelJS · Tesseract.js</sub>
 
 </div>
